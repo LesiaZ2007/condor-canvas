@@ -54,41 +54,41 @@ export function ExportMenu({ boardId }: { boardId: string }) {
   };
 
   return (
-    <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-label="Export" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <div className="cc-display" ref={ref}>
+      <button className="cc-display__btn" aria-label="Export" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5" /><path d="M4 13.5V16h12v-2.5" />
         </svg>
         <span>Export</span>
       </button>
       {open && (
-        <div className="pb-display__panel" role="dialog" aria-label="Export">
-          <span className="pb-section__title">What</span>
-          <div className="pb-export__sources" role="radiogroup" aria-label="What to export">
+        <div className="cc-display__panel" role="dialog" aria-label="Export">
+          <span className="cc-section__title">What</span>
+          <div className="cc-export__sources" role="radiogroup" aria-label="What to export">
             {sources.map((s) => (
               <button key={s.key} role="radio" aria-checked={current.key === s.key} onClick={() => setSource(s.key)}>{s.label}</button>
             ))}
           </div>
-          <span className="pb-section__title">How</span>
-          <div className="pb-seg" role="radiogroup" aria-label="Format">
+          <span className="cc-section__title">How</span>
+          <div className="cc-seg" role="radiogroup" aria-label="Format">
             {([["png", "Picture"], ["pdf", "PDF"], ["print", "Print"]] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={format === v} onClick={() => setFormat(v)}>{l}</button>
             ))}
           </div>
-          <div className="pb-seg" role="radiogroup" aria-label="Quality">
+          <div className="cc-seg" role="radiogroup" aria-label="Quality">
             {([[1, "Standard"], [2, "Sharp"], [3, "Extra sharp"]] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={sharp === v} onClick={() => setSharp(v)}>{l}</button>
             ))}
           </div>
-          <button className="pb-inbox__all" disabled={!!busy && busy.endsWith("…")} onClick={() => void go()}>
+          <button className="cc-inbox__all" disabled={!!busy && busy.endsWith("…")} onClick={() => void go()}>
             {format === "print" ? "Print" : format === "pdf" ? "Save PDF" : "Save picture"}
           </button>
-          {busy && <p className="pb-export__msg" role="status">{busy}</p>}
-          <span className="pb-section__title">Backup</span>
-          <button className="pb-export__backup" onClick={() => { setBusy("Saving backup…"); downloadBackup(boardId).then(() => setBusy(null), () => setBusy("Couldn’t save the backup.")); }}>
+          {busy && <p className="cc-export__msg" role="status">{busy}</p>}
+          <span className="cc-section__title">Backup</span>
+          <button className="cc-export__backup" onClick={() => { setBusy("Saving backup…"); downloadBackup(boardId).then(() => setBusy(null), () => setBusy("Couldn’t save the backup.")); }}>
             Download a backup of this board
           </button>
-          <p className="pb-export__msg">One file with every tab and picture. Open it from the home page to restore.</p>
+          <p className="cc-export__msg">One file with every tab and picture. Open it from the home page to restore.</p>
         </div>
       )}
     </div>

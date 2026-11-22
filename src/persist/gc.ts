@@ -18,7 +18,7 @@ export function confirmOrphans(previous: string[], now: string[]): { remove: str
   return { remove: now.filter((k) => before.has(k)), remember: now.filter((k) => !before.has(k)) };
 }
 
-const SEEN = "pb-unused-pictures";
+const SEEN = "cc-unused-pictures";
 
 /**
  * Runs once at start-up, before anything can be undone, so only pictures whose cards were deleted in

@@ -1,4 +1,4 @@
-import { listDevices, liveDb, removeDevice, spaceFor, SyncError } from "@/server/syncDb";
+import { listDevices, liveDbFor, removeDevice, SyncError } from "@/server/syncDb";
 import { DEVICE_ID_RE } from "@/sync/device";
 
 export const runtime = "nodejs";
@@ -12,18 +12,18 @@ const fail = (e: unknown) => {
 /** The devices on this sync. */
 export async function GET(req: Request) {
   try {
-    const space = spaceFor(req.headers.get("x-sync-code"));
-    return Response.json({ devices: await listDevices(await liveDb(), space) }, { headers: { "cache-control": "no-store" } });
+    const { run, space } = await liveDbFor(req.headers.get("x-sync-code"));
+    return Response.json({ devices: await listDevices(run, space) }, { headers: { "cache-control": "no-store" } });
   } catch (e) { return fail(e); }
 }
 
 /** { action: "remove", device }: signs that device out of this sync. */
 export async function POST(req: Request) {
   try {
-    const space = spaceFor(req.headers.get("x-sync-code"));
+    const { run, space } = await liveDbFor(req.headers.get("x-sync-code"));
     const body = (await req.json().catch(() => null)) as { action?: string; device?: string } | null;
     if (body?.action !== "remove" || typeof body.device !== "string" || !DEVICE_ID_RE.test(body.device)) throw new SyncError(400, "Unknown request.");
-    await removeDevice(await liveDb(), space, body.device);
+    await removeDevice(run, space, body.device);
     return Response.json({ ok: true });
   } catch (e) { return fail(e); }
 }

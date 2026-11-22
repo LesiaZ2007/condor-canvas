@@ -1,5 +1,5 @@
 // Offline app shell: pages network-first (fall back to cache), built assets cache-first.
-const CACHE = "puffin-shell-v2";
+const CACHE = "condor-shell-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon-192.png", "/icon.svg"])).then(() => self.skipWaiting()));
@@ -9,7 +9,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// ---- Share target: Android "Share to Puffin Board" (links, text, pictures) ----
+// ---- Share target: Android "Share to Condor Canvas" (links, text, pictures) ----
 function openDb(name, version, upgrade) {
   return new Promise((res, rej) => {
     const r = indexedDB.open(name, version);
@@ -26,7 +26,7 @@ async function receiveShare(request) {
   const blobKeys = [];
   if (files.length) {
     // same database and stores as the app (created here if the app hasn't run yet)
-    const db = await openDb("puffin-board", 1, (d) => {
+    const db = await openDb("condor-canvas", 1, (d) => {
       d.createObjectStore("boards", { keyPath: "id" });
       d.createObjectStore("tabs", { keyPath: "id" });
       d.createObjectStore("items", { keyPath: "id" }).createIndex("byTab", "tabId");
@@ -37,7 +37,7 @@ async function receiveShare(request) {
     await done(tx);
   }
   const share = { id: crypto.randomUUID(), title: form.get("title") || undefined, text: form.get("text") || undefined, url: form.get("url") || undefined, blobKeys };
-  const sdb = await openDb("puffin-share", 1, (d) => d.createObjectStore("pending", { keyPath: "id" }));
+  const sdb = await openDb("condor-share", 1, (d) => d.createObjectStore("pending", { keyPath: "id" }));
   const tx = sdb.transaction("pending", "readwrite");
   tx.objectStore("pending").put(share);
   await done(tx);

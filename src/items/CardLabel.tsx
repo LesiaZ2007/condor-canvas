@@ -7,7 +7,7 @@ export function CardLabel({ item }: { item: ImageItem }) {
   const s = item.labelStyle ?? {};
   const pos = s.pos ?? "below";
   return (
-    <span className={`pb-label pb-label--${pos} pb-font-${s.font ?? "hand"} ${s.bg ? "pb-label--bg" : ""}`}
+    <span className={`cc-label cc-label--${pos} cc-font-${s.font ?? "hand"} ${s.bg ? "cc-label--bg" : ""}`}
       style={{ fontSize: s.size ?? (s.font && s.font !== "hand" ? 14 : 20), color: s.color && s.color !== "auto" ? s.color : undefined, background: s.bg ?? undefined }}>
       {item.label}
     </span>

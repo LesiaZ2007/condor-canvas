@@ -5,8 +5,8 @@ import type { FrameItem } from "@/model/types";
 export function AreaView({ item }: { item: FrameItem }) {
   const c = item.color && item.color !== "auto" ? item.color : undefined;
   return (
-    <div className="pb-area" style={c ? { ["--pb-area" as string]: c } : undefined}>
-      <span className="pb-area__tag">{item.name}</span>
+    <div className="cc-area" style={c ? { ["--cc-area" as string]: c } : undefined}>
+      <span className="cc-area__tag">{item.name}</span>
     </div>
   );
 }

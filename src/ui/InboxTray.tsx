@@ -45,7 +45,7 @@ export function InboxTray({ boardId }: { boardId: string }) {
 
   // Remember this board for shares, and open the tray when we arrive from a share.
   useEffect(() => {
-    try { localStorage.setItem("pb-last-board", boardId); } catch { /* ignore */ }
+    try { localStorage.setItem("cc-last-board", boardId); } catch { /* ignore */ }
     const q = new URLSearchParams(location.search);
     if (q.get("inbox") === "1") { setOpen(true); history.replaceState(null, "", location.pathname); }
   }, [boardId]);
@@ -66,42 +66,42 @@ export function InboxTray({ boardId }: { boardId: string }) {
   };
 
   return (
-    <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-expanded={open} aria-label={`Inbox, ${inbox.length} waiting`} onClick={() => setOpen((o) => !o)}>
+    <div className="cc-display" ref={ref}>
+      <button className="cc-display__btn" aria-expanded={open} aria-label={`Inbox, ${inbox.length} waiting`} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
           <path d="M3 11.5 5 4.5h10l2 7v4H3z" /><path d="M3 11.5h4l1 2h4l1-2h4" />
         </svg>
         <span>Inbox</span>
-        {inbox.length > 0 && <b className="pb-badge">{inbox.length}</b>}
+        {inbox.length > 0 && <b className="cc-badge">{inbox.length}</b>}
       </button>
       {open && (
-        <div className="pb-display__panel pb-inbox" role="dialog" aria-label="Inbox">
+        <div className="cc-display__panel cc-inbox" role="dialog" aria-label="Inbox">
           {inbox.length === 0 ? (
-            <p className="pb-inbox__empty">Nothing waiting. Share links or photos to Puffin Board from your phone, or use the bookmark below on your laptop.</p>
+            <p className="cc-inbox__empty">Nothing waiting. Share links or photos to Condor Canvas from your phone, or use the bookmark below on your laptop.</p>
           ) : (
             <>
-              <ul className="pb-inbox__list">
+              <ul className="cc-inbox__list">
                 {inbox.map((e) => (
                   <li key={e.id}>
-                    <span className="pb-inbox__kind" aria-hidden="true">{e.kind === "image" ? "▣" : e.kind === "link" ? "↗" : "¶"}</span>
-                    <span className="pb-inbox__text">
+                    <span className="cc-inbox__kind" aria-hidden="true">{e.kind === "image" ? "▣" : e.kind === "link" ? "↗" : "¶"}</span>
+                    <span className="cc-inbox__text">
                       <strong>{e.kind === "image" ? "Picture" : e.kind === "link" ? (e.title || splitUrl(e.url ?? "").site) : (e.text ?? "").slice(0, 80)}</strong>
                       {e.kind === "link" && <small>{splitUrl(e.url ?? "").site}</small>}
                     </span>
-                    <button className="pb-mini" onClick={() => tabId && void place(boardId, tabId, e, 0)}>Place</button>
-                    <button className="pb-inbox__x" aria-label="Remove from inbox"
+                    <button className="cc-mini" onClick={() => tabId && void place(boardId, tabId, e, 0)}>Place</button>
+                    <button className="cc-inbox__x" aria-label="Remove from inbox"
                       onClick={() => { const b = boardStore.getState().boards[boardId]; if (b) apply([{ t: "putBoard", board: removeFromInbox(b, e.id) }]); }}>×</button>
                   </li>
                 ))}
               </ul>
-              <button className="pb-inbox__all" onClick={() => void placeAll()}>Place all on this tab</button>
+              <button className="cc-inbox__all" onClick={() => void placeAll()}>Place all on this tab</button>
             </>
           )}
-          <div className="pb-inbox__bm">
-            <span className="pb-section__title">On your laptop</span>
+          <div className="cc-inbox__bm">
+            <span className="cc-section__title">On your laptop</span>
             <p>Drag this to your bookmarks bar, then click it on any page to send it here:</p>
             {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-            <a ref={bm} className="pb-inbox__bmlink" onClick={(ev) => ev.preventDefault()}>Add to Puffin Board</a>
+            <a ref={bm} className="cc-inbox__bmlink" onClick={(ev) => ev.preventDefault()}>Add to Condor Canvas</a>
           </div>
         </div>
       )}

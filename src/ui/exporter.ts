@@ -7,7 +7,7 @@ export type ExportFormat = "png" | "pdf" | "print";
 
 const frames = (n: number) => new Promise<void>((res) => { let i = 0; const f = () => (++i >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 const GREY = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#d9d2c7"/></svg>');
-const SKIP = ["pb-backing", "pb-sel", "pb-selbar", "pb-lasso", "pb-live", "pb-undo", "pb-toolbar", "pb-format"];
+const SKIP = ["cc-backing", "cc-sel", "cc-selbar", "cc-lasso", "cc-live", "cc-undo", "cc-toolbar", "cc-format"];
 
 /** Draws a box of the board into a PNG data URL. */
 export async function captureRect(rect: Rect, sharpness: number): Promise<string> {
@@ -15,8 +15,8 @@ export async function captureRect(rect: Rect, sharpness: number): Promise<string
   setRenderAll(true);
   try {
     await frames(3);
-    const world = document.querySelector<HTMLElement>(".pb-world");
-    const table = document.querySelector<HTMLElement>(".pb-table");
+    const world = document.querySelector<HTMLElement>(".cc-world");
+    const table = document.querySelector<HTMLElement>(".cc-table");
     if (!world || !table) throw new Error("Nothing to export.");
     const bg = getComputedStyle(table).backgroundColor;
     return await toPng(world, {
@@ -44,7 +44,7 @@ function download(href: string, name: string) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-const safe = (s: string) => s.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "puffin-board";
+const safe = (s: string) => s.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "condor-canvas";
 
 /** Exports a box of the board as a PNG, a PDF, or straight to the printer. */
 export async function exportRect(rect: Rect, format: ExportFormat, sharpness: number, name: string): Promise<void> {

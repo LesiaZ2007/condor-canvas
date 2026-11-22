@@ -36,10 +36,10 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
   };
 
   return (
-    <header className="pb-topbar">
-      <button className="pb-topbar__back" onClick={onBack} aria-label="All boards"><IconBack /></button>
+    <header className="cc-topbar">
+      <button className="cc-topbar__back" onClick={onBack} aria-label="All boards"><IconBack /></button>
       {editing === "__board" ? (
-        <input className="pb-topbar__name pb-topbar__name--editing" aria-label="Board name" autoFocus value={draft}
+        <input className="cc-topbar__name cc-topbar__name--editing" aria-label="Board name" autoFocus value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") { renameBoard(board.id, draft); setEditing(null); }
@@ -47,31 +47,31 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
           }}
           onBlur={() => { if (!cancelled.current) renameBoard(board.id, draft); cancelled.current = false; setEditing(null); }} />
       ) : (
-        <span className="pb-topbar__name" title="Double-click to rename"
+        <span className="cc-topbar__name" title="Double-click to rename"
           onDoubleClick={() => { cancelled.current = false; setEditing("__board"); setDraft(board.name); }}>{board.name}</span>
       )}
-      <nav className="pb-tabs" role="tablist" aria-label="Tabs">
+      <nav className="cc-tabs" role="tablist" aria-label="Tabs">
         {board.tabOrder.map((id) => {
           const tab = tabs[id];
           if (!tab) return null;
           if (editing === id) {
             return (
-              <input key={id} className="pb-tab pb-tab--editing" aria-label="Tab name" autoFocus value={draft}
+              <input key={id} className="cc-tab cc-tab--editing" aria-label="Tab name" autoFocus value={draft}
                 onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => onKey(e, id)}
                 onBlur={() => { if (!cancelled.current) renameTab(id, draft); cancelled.current = false; setEditing(null); }} />
             );
           }
           const closable = active === id && board.tabOrder.length > 1;
           return (
-            <span key={id} className={`pb-tabwrap ${closable ? "pb-tabwrap--closable" : ""}`}>
-            <button role="tab" aria-selected={active === id} className="pb-tab" draggable
+            <span key={id} className={`cc-tabwrap ${closable ? "cc-tabwrap--closable" : ""}`}>
+            <button role="tab" aria-selected={active === id} className="cc-tab" draggable
               onClick={() => setActiveTab(id)} onDoubleClick={() => startEdit(id)}
               onContextMenu={(e) => { e.preventDefault(); openMenu({ kind: "tab", x: e.clientX, y: e.clientY, tabId: id, onRename: () => startEdit(id) }); }}
               onDragStart={() => setDragId(id)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(id)}>
               {tab.name}
             </button>
             {closable && (
-              <button className="pb-tab__close" aria-label={`Delete tab ${tab.name}`} title="Delete tab"
+              <button className="cc-tab__close" aria-label={`Delete tab ${tab.name}`} title="Delete tab"
                 onClick={() => void deleteTabWithUndo(id)}>
                 <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
               </button>
@@ -79,7 +79,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
             </span>
           );
         })}
-        <button className="pb-tabs__add" aria-label="Add tab"
+        <button className="cc-tabs__add" aria-label="Add tab"
           onClick={() => { const t = addTab(board.id, "Untitled"); setActiveTab(t.id); startEdit(t.id); }}>
           <IconPlus />
         </button>

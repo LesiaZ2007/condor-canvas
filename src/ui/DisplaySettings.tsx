@@ -33,44 +33,44 @@ export function DisplaySettings({ boardId }: { boardId: string }) {
   const tilt = board.tilt ?? t.tilt;
 
   return (
-    <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-label="Display" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+    <div className="cc-display" ref={ref}>
+      <button className="cc-display__btn" aria-label="Display" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <rect x="3" y="4" width="14" height="11" rx="2" /><path d="M7 17.5h6" /><circle cx="8" cy="9" r="1.2" fill="currentColor" stroke="none" /><path d="M10.5 11.5l2-2.5 2 2.5" />
         </svg>
         <span>Display</span>
       </button>
       {open && (
-        <div className="pb-display__panel" role="dialog" aria-label="Display settings">
-          <span className="pb-section__title">Theme</span>
-          <div className="pb-themes" role="radiogroup" aria-label="Theme">
+        <div className="cc-display__panel" role="dialog" aria-label="Display settings">
+          <span className="cc-section__title">Theme</span>
+          <div className="cc-themes" role="radiogroup" aria-label="Theme">
             {ORDER.map((id) => (
               <button key={id} role="radio" aria-checked={board.themeId === id}
                 onClick={() => put(boardId, { themeId: id, grid: undefined, tilt: undefined })}>
-                <span className="pb-themes__preview" data-theme={id} style={themeVars(id) as React.CSSProperties} aria-hidden="true">
-                  <i className="pb-themes__card" /><i className="pb-themes__sticky" /><i className="pb-themes__ink" />
+                <span className="cc-themes__preview" data-theme={id} style={themeVars(id) as React.CSSProperties} aria-hidden="true">
+                  <i className="cc-themes__card" /><i className="cc-themes__sticky" /><i className="cc-themes__ink" />
                 </span>
                 <span>{themes[id].name}</span>
               </button>
             ))}
           </div>
-          <span className="pb-section__title">Paper</span>
-          <div className="pb-seg pb-seg--paper" role="radiogroup" aria-label="Paper">
+          <span className="cc-section__title">Paper</span>
+          <div className="cc-seg cc-seg--paper" role="radiogroup" aria-label="Paper">
             {PAPERS.map(([g, label]) => (
               <button key={g} role="radio" aria-checked={grid === g} onClick={() => put(boardId, { grid: g })}>
                 {label}
               </button>
             ))}
           </div>
-          <span className="pb-section__title">Finger draws</span>
-          <div className="pb-seg" role="radiogroup" aria-label="Finger draws">
+          <span className="cc-section__title">Finger draws</span>
+          <div className="cc-seg" role="radiogroup" aria-label="Finger draws">
             {([["auto", "Auto"], ["on", "Always"], ["off", "Never"]] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={finger === v} onClick={() => setFingerDraw(v)}>{l}</button>
             ))}
           </div>
-          <small className="pb-hint">Auto: one finger draws until this device uses a pen; then the pen draws, and fingers pick up and move things or slide the board.</small>
-          <small className="pb-hint">Pen side button: hold it while drawing to erase, or tap twice to undo. Hold the pen or highlighter still at the end of a line to straighten it.</small>
-          <label className="pb-switch">
+          <small className="cc-hint">Auto: one finger draws until this device uses a pen; then the pen draws, and fingers pick up and move things or slide the board.</small>
+          <small className="cc-hint">Pen side button: hold it while drawing to erase, or tap twice to undo. Hold the pen or highlighter still at the end of a line to straighten it.</small>
+          <label className="cc-switch">
             <input type="checkbox" checked={tilt} onChange={(e) => put(boardId, { tilt: e.target.checked })} />
             <span>Printed look</span>
             <small>slightly tilted photos and hand-drawn arrows</small>

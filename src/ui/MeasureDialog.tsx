@@ -102,28 +102,28 @@ export function MeasureDialog() {
   };
 
   return (
-    <div className="pb-crop pb-measure" data-no-canvas role="dialog" aria-label="Measure">
-      <div className="pb-measure__top">
-        <div className="pb-seg pb-measure__mode" role="radiogroup" aria-label="Measure with">
+    <div className="cc-crop cc-measure" data-no-canvas role="dialog" aria-label="Measure">
+      <div className="cc-measure__top">
+        <div className="cc-seg cc-measure__mode" role="radiogroup" aria-label="Measure with">
           <button role="radio" aria-checked={mode === "line"} onClick={() => setMode("line")}>Ruler</button>
           <button role="radio" aria-checked={mode === "angle"} onClick={() => setMode("angle")}>Angle</button>
         </div>
-        <p className="pb-crop__hint">{hint}</p>
+        <p className="cc-crop__hint">{hint}</p>
       </div>
-      <div className="pb-crop__stage">
+      <div className="cc-crop__stage">
         {url && (
-          <div className="pb-crop__pic pb-measure__pic" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { down.current = false; setDraft(null); }}>
+          <div className="cc-crop__pic cc-measure__pic" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { down.current = false; setDraft(null); }}>
             <img ref={imgRef} src={url} alt="" draggable={false} />
             <MeasureMarks measures={shown} scale={item.scale} natW={item.naturalW} natH={item.naturalH} picked={picked}
               onPick={(id) => setPicked(id)} />
           </div>
         )}
       </div>
-      <div className="pb-crop__actions pb-measure__actions">
+      <div className="cc-crop__actions cc-measure__actions">
         {sel?.kind === "line" && (
-          <form className="pb-measure__scale" onSubmit={(e) => { e.preventDefault(); setScale(); }}>
-            <label htmlFor="pb-measure-real">This line is</label>
-            <input id="pb-measure-real" inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} placeholder="40" />
+          <form className="cc-measure__scale" onSubmit={(e) => { e.preventDefault(); setScale(); }}>
+            <label htmlFor="cc-measure-real">This line is</label>
+            <input id="cc-measure-real" inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} placeholder="40" />
             <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
               {UNITS.map((u) => <option key={u}>{u}</option>)}
             </select>
@@ -132,7 +132,7 @@ export function MeasureDialog() {
         )}
         {sel && <button onClick={() => { save({ measures: measures.filter((m) => m.id !== sel.id) }); setPicked(null); }}>Delete</button>}
         {!sel && measures.length > 0 && <button onClick={() => save({ measures: [], scale: undefined })}>Clear all</button>}
-        <button className="pb-crop__go" onClick={close}>Done</button>
+        <button className="cc-crop__go" onClick={close}>Done</button>
       </div>
     </div>
   );

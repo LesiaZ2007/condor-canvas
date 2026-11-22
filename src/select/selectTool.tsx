@@ -230,14 +230,14 @@ export function SelectionOverlay({ tabId, zoom }: { tabId: string; zoom: number 
   return (
     <>
       {b && (
-        <div className="pb-sel" style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: 1.5 / zoom, rotate: turn ? `${turn}deg` : undefined }}>
+        <div className="cc-sel" style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: 1.5 / zoom, rotate: turn ? `${turn}deg` : undefined }}>
           {rotatable(single) && (
-            <span className="pb-sel__rot" style={{ height: ROT_GAP / zoom, top: -(ROT_GAP / zoom) - pad, borderLeftWidth: 1.5 / zoom }}>
+            <span className="cc-sel__rot" style={{ height: ROT_GAP / zoom, top: -(ROT_GAP / zoom) - pad, borderLeftWidth: 1.5 / zoom }}>
               <span style={{ width: hs * 1.3, height: hs * 1.3, borderWidth: 1.5 / zoom, marginLeft: -(hs * 1.3) / 2 - 0.75 / zoom }} />
             </span>
           )}
           {single && !turn && HANDLES.map((h) => (
-            <span key={h} className="pb-sel__handle" style={{
+            <span key={h} className="cc-sel__handle" style={{
               width: hs, height: hs, borderWidth: 1.5 / zoom,
               left: h.includes("w") ? -hs / 2 : undefined, right: h.includes("e") ? -hs / 2 : undefined,
               top: h.includes("n") ? -hs / 2 : undefined, bottom: h.includes("s") ? -hs / 2 : undefined,
@@ -246,7 +246,7 @@ export function SelectionOverlay({ tabId, zoom }: { tabId: string; zoom: number 
         </div>
       )}
       {lasso && lasso.length > 1 && (
-        <svg className="pb-lasso" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
+        <svg className="cc-lasso" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
           <polygon points={lasso.map((p) => `${p.x},${p.y}`).join(" ")} strokeWidth={1.5 / zoom} strokeDasharray={`${5 / zoom} ${4 / zoom}`} />
         </svg>
       )}

@@ -5,7 +5,7 @@ export function SaveNotice() {
   const status = useSaveStatus();
   if (status === "ok") return null;
   return (
-    <span className="pb-savenotice" role="status">
+    <span className="cc-savenotice" role="status">
       {status === "unavailable" ? "Not saving on this device" : "Couldn’t save — retrying"}
     </span>
   );

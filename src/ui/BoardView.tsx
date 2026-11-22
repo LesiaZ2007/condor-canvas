@@ -48,17 +48,17 @@ export function BoardView({ boardId }: { boardId: string }) {
     return () => window.removeEventListener("online", online);
   }, [activeTabId]);
 
-  if (!ready) return <div className="pb-loading" />;
+  if (!ready) return <div className="cc-loading" />;
   if (!board) {
     return (
-      <ThemeProvider themeId="studio" className="pb-home">
-        <p className="pb-home__empty">This board isn’t on this device. <a href="/">Back to your boards</a></p>
+      <ThemeProvider themeId="studio" className="cc-home">
+        <p className="cc-home__empty">This board isn’t on this device. <a href="/">Back to your boards</a></p>
       </ThemeProvider>
     );
   }
 
   return (
-    <ThemeProvider themeId={board.themeId} className="pb-board">
+    <ThemeProvider themeId={board.themeId} className="cc-board">
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
         <Canvas key={activeTabId} tabId={activeTabId} gridStyle={board.grid ?? themes[board.themeId].gridStyle} hand={board.tilt ?? themes[board.themeId].tilt}

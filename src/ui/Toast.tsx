@@ -21,7 +21,7 @@ export function Toast() {
   }, [key, msg]);
   if (!msg) return null;
   return (
-    <div className="pb-toast" role="status" data-no-canvas>
+    <div className="cc-toast" role="status" data-no-canvas>
       <span>{msg}</span>
       {undoable && <button onClick={() => {
         // only undo the action this notice is about — not something done since

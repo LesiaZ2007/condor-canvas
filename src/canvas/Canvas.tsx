@@ -35,7 +35,7 @@ function paperSizing(style: GridStyle, zoom: number) {
   return {
     width: `calc(100% + ${Math.ceil(period) + 1}px)`, height: `calc(100% + ${Math.ceil(period) + 1}px)`,
     backgroundSize: gridSize(style, zoom),
-    ["--pb-grid-opacity" as string]: zoom < 0.35 ? "0" : "1",
+    ["--cc-grid-opacity" as string]: zoom < 0.35 ? "0" : "1",
   } as React.CSSProperties;
 }
 
@@ -80,7 +80,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       p.style.transform = `translate(${paperOffset(c.x, c.zoom, period)}px, ${paperOffset(c.y, c.zoom, period)}px)`;
       if (paintedZoom.current !== c.zoom) Object.assign(p.style, paperSizing(style, c.zoom));
     }
-    if (paintedZoom.current !== c.zoom) w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
+    if (paintedZoom.current !== c.zoom) w.style.setProperty("--cc-inv-zoom", String(1 / c.zoom));
     paintedZoom.current = c.zoom;
   }, []);
   const moveCamera = useCallback((fn: (c: Camera) => Camera) => {
@@ -284,12 +284,12 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const period = gridPeriod(gridStyle) * live.zoom;
 
   return (
-    <div ref={el} className="pb-table" data-tool={activeTool}>
-      <div ref={paper} className="pb-paper" data-grid={gridStyle} aria-hidden="true"
+    <div ref={el} className="cc-table" data-tool={activeTool}>
+      <div ref={paper} className="cc-paper" data-grid={gridStyle} aria-hidden="true"
         style={{ ...paperSizing(gridStyle, live.zoom), transform: `translate(${paperOffset(live.x, live.zoom, period)}px, ${paperOffset(live.y, live.zoom, period)}px)` }} />
-      <div ref={pan} className="pb-pan" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px)` }}>
-      <div ref={world} className="pb-world" style={{ transform: `scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
-        {backing && <div className="pb-backing" aria-hidden="true" style={{ left: backing.x, top: backing.y, width: backing.w, height: backing.h }} />}
+      <div ref={pan} className="cc-pan" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px)` }}>
+      <div ref={world} className="cc-world" style={{ transform: `scale(${live.zoom})`, ["--cc-inv-zoom" as string]: 1 / live.zoom }}>
+        {backing && <div className="cc-backing" aria-hidden="true" style={{ left: backing.x, top: backing.y, width: backing.w, height: backing.h }} />}
         {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} layer={order[it.id]} />)}
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />

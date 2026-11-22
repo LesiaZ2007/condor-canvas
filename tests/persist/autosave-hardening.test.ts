@@ -61,14 +61,14 @@ describe("unload journal", () => {
     const t = createBoard("Hoopoe").tabOrder[0];
     apply([{ t: "put", item: sticky("s1", t) }]);
     window.dispatchEvent(new Event("pagehide"));
-    expect(localStorage.getItem("pb-journal")).toContain("s1");
+    expect(localStorage.getItem("cc-journal")).toContain("s1");
     void a.stop();
 
     vi.useRealTimers();
     const db = (await openDb(`j-${Math.random()}`))!;
     await replayJournal(db);
     expect(await loadTabItems(db, t)).toHaveLength(1);
-    expect(localStorage.getItem("pb-journal")).toBeNull();
+    expect(localStorage.getItem("cc-journal")).toBeNull();
   });
 });
 

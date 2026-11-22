@@ -50,7 +50,7 @@ export const INK_PALETTE = [
 ];
 export const HL_PALETTE = ["#b9d3ef", "#bfe0c7", "#dccbf0", "#f5c6d8", "#d8e89a", "#a9e1e3", "#f4cdbd", "#e6dcc8"];
 
-const RECENT_KEY = "pb-recent-colors";
+const RECENT_KEY = "cc-recent-colors";
 export function loadRecent(): string[] {
   try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]"); } catch { return []; }
 }
@@ -60,4 +60,4 @@ export function saveRecent(list: string[]): void {
 
 /** "auto" follows the board theme (pen ink on light boards, bright ink on the dark one). */
 export const AUTO = "auto";
-export const paint = (c: string | undefined | null, themed = "var(--pb-pen)") => (!c || c === AUTO ? themed : c);
+export const paint = (c: string | undefined | null, themed = "var(--cc-pen)") => (!c || c === AUTO ? themed : c);

@@ -16,7 +16,7 @@ describe("themes", () => {
 
   it("themeVars maps tokens to --pb css variables", () => {
     const v = themeVars("studio");
-    expect(v["--pb-bg"]).toBe("#f5f2ed");
-    expect(v["--pb-radius"]).toBe("4px");
+    expect(v["--cc-bg"]).toBe("#f5f2ed");
+    expect(v["--cc-radius"]).toBe("4px");
   });
 });

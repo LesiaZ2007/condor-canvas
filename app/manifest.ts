@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Puffin Board",
-    short_name: "Puffin",
+    name: "Condor Canvas",
+    short_name: "Condor",
     description: "Boards for collecting links, pictures, videos, notes and drawings in one place.",
     start_url: "/",
     display: "standalone",
     background_color: "#f5f2ed",
     theme_color: "#ebe6df",
-    // Puffin Board shows up in Android's Share menu: links, text and pictures go to the inbox.
+    // Condor Canvas shows up in Android's Share menu: links, text and pictures go to the inbox.
     share_target: {
       action: "/share",
       method: "POST",

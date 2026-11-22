@@ -19,7 +19,7 @@ const fromBase64 = (d: BlobData) => {
   return new Blob([bytes], { type: d.type });
 };
 
-/** Downloads the whole board (every tab, item and picture) as one .puffin file. */
+/** Downloads the whole board (every tab, item and picture) as one .condor file. */
 export async function downloadBackup(boardId: string): Promise<void> {
   await initApp();
   const s = boardStore.getState();
@@ -44,12 +44,12 @@ export async function downloadBackup(boardId: string): Promise<void> {
   const a = document.createElement("a");
   const day = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `${board.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "board"}-${day}.puffin`;
+  a.download = `${board.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "board"}-${day}.condor`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** Opens a .puffin file as a new board and returns its id. */
+/** Opens a .condor (or older .puffin) backup as a new board and returns its id. */
 export async function restoreBackup(file: File): Promise<string> {
   await initApp();
   let raw: unknown;

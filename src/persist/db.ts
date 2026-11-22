@@ -2,19 +2,19 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { Board, Item, Tab } from "@/model/types";
 import type { Op } from "@/store/boardStore";
 
-interface PuffinDB extends DBSchema {
+interface CondorDB extends DBSchema {
   boards: { key: string; value: Board };
   tabs: { key: string; value: Tab };
   items: { key: string; value: Item; indexes: { byTab: string } };
   blobs: { key: string; value: Blob };
 }
 
-export type DbHandle = IDBPDatabase<PuffinDB>;
+export type DbHandle = IDBPDatabase<CondorDB>;
 
-export async function openDb(name = "puffin-board"): Promise<DbHandle | null> {
+export async function openDb(name = "condor-canvas"): Promise<DbHandle | null> {
   if (typeof indexedDB === "undefined") return null;
   try {
-    return await openDB<PuffinDB>(name, 1, {
+    return await openDB<CondorDB>(name, 1, {
       upgrade(db) {
         db.createObjectStore("boards", { keyPath: "id" });
         db.createObjectStore("tabs", { keyPath: "id" });

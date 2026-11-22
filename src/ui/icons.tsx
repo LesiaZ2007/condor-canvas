@@ -22,15 +22,17 @@ export const IconShape = () => <Icon><rect x="3.5" y="5" width="8.5" height="8.5
 export const IconArrow = () => <Icon><path d="M4 15.5C7 9.5 10 7 15.5 5" /><path d="M11 4.4l4.5.6-1.6 4.2" /></Icon>;
 export const IconImage = () => <Icon><rect x="3" y="4.5" width="14" height="11" rx="1.2" /><path d="m4.5 14 4-4 3 3 2-2 2.5 2.5" /><circle cx="13" cy="8" r="1.2" /></Icon>;
 
-/** The puffin mark: dark crown, pale face, striped coral beak. */
-export function PuffinMark({ size = 22 }: { size?: number }) {
+/** The condor mark: dark shoulders, white ruff, bare head with a red comb, hooked pale beak. */
+export function CondorMark({ size = 22 }: { size?: number }) {
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <path d="M6 18c0-7 4.6-12 10.4-12C22 6 25 10 25 15.5V26H9.5C7.5 26 6 23.5 6 18z" fill="#2e2a26" />
-      <path d="M9 17.5c0-4.6 2.8-7.8 6.4-7.8 3.3 0 5.6 2.6 5.6 6.6 0 4-2.6 6.4-6 6.4-3.4 0-6-2.2-6-5.2z" fill="#f5f2ed" />
-      <path d="M20 13.2l8.4 2.4-8.4 3.6z" fill="#e0703f" />
-      <path d="M22.6 14l.2 3.9" stroke="#f2c14e" strokeWidth="1.2" />
-      <circle cx="16.4" cy="14.6" r="1.3" fill="#2e2a26" />
+      <path d="M3.5 31.5C3.5 23.5 8.6 19.2 16 19.2s12.5 4.3 12.5 12.3z" fill="#2e2a26" />
+      <path d="M11.8 20.4l1-8h6.2l.9 8z" fill="#8a7a70" />
+      <path d="M6.4 22.2q1.4-2.3 3.2-2.5q1.4-1.5 3.2-1.5q1.6-1.1 3.2-1.1t3.2 1.1q1.8 0 3.2 1.5q1.8.2 3.2 2.5q-2.3 2-9.6 2t-9.6-2z" fill="#f5f2ed" />
+      <ellipse cx="15.2" cy="10.8" rx="6.1" ry="5.3" fill="#8a7a70" />
+      <path d="M20.1 8.2c3.8-.7 7 1.3 7 4.5 0 1.3-.6 2.4-1.7 3 .1-1.6-.8-2.7-2.4-2.9l-3.1.5z" fill="#e8dcc6" />
+      <path d="M10.6 7c.6-3 5.1-4.1 7.9-1.7.7.6 1.2 1.4 1.4 2.3-3-1-6.2-1.1-9.3-.6z" fill="#c0584a" />
+      <circle cx="17.3" cy="9.9" r="1.25" fill="#2e2a26" />
     </svg>
   );
 }

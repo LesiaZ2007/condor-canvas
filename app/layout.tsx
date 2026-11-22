@@ -14,7 +14,7 @@ const print = Patrick_Hand({ subsets: ["latin"], weight: ["400"], variable: "--f
 const typewriter = Special_Elite({ subsets: ["latin"], weight: ["400"], variable: "--font-typewriter" });
 const hand = Caveat({ subsets: ["latin"], weight: ["500"], variable: "--font-hand" });
 
-export const metadata = { title: "Puffin Board", icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" }, appleWebApp: { capable: true, title: "Puffin Board" } };
+export const metadata = { title: "Condor Canvas", icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" }, appleWebApp: { capable: true, title: "Condor Canvas" } };
 export const viewport = { themeColor: "#ebe6df", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

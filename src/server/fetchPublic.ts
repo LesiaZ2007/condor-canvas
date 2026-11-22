@@ -1,6 +1,6 @@
 import { isPublicUrl } from "./meta";
 
-const UA = "Mozilla/5.0 (compatible; PuffinBoard/1.0; +link preview)";
+const UA = "Mozilla/5.0 (compatible; CondorCanvas/1.0; +link preview)";
 
 export class FetchError extends Error {
   constructor(public status: number, msg: string) { super(msg); }

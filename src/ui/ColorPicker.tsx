@@ -27,35 +27,35 @@ export function ColorPicker({ palette, value, onPick }: { palette: string[]; val
   };
 
   return (
-    <div className="pb-picker">
-      <div className="pb-picker__grid">
+    <div className="cc-picker">
+      <div className="cc-picker__grid">
         {palette.map((c) => (
-          <button key={c} className="pb-swatch" aria-label={c === "auto" ? "Theme colour" : `Colour ${c}`} title={c === "auto" ? "Theme colour: follows the board theme" : undefined} aria-pressed={c === value}
+          <button key={c} className="cc-swatch" aria-label={c === "auto" ? "Theme colour" : `Colour ${c}`} title={c === "auto" ? "Theme colour: follows the board theme" : undefined} aria-pressed={c === value}
             style={{ ["--sw" as string]: paint(c) }} onClick={() => choose(c)} />
         ))}
-        <button className="pb-swatch pb-swatch--more" aria-label="More colours" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+        <button className="cc-swatch cc-swatch--more" aria-label="More colours" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       </div>
       {recent.length > 0 && (
-        <div className="pb-picker__recent" aria-label="Recent colours">
+        <div className="cc-picker__recent" aria-label="Recent colours">
           {recent.map((c) => (
-            <button key={c} className="pb-swatch pb-swatch--sm" aria-label={`Recent ${c}`} aria-pressed={c === value}
+            <button key={c} className="cc-swatch cc-swatch--sm" aria-label={`Recent ${c}`} aria-pressed={c === value}
               style={{ ["--sw" as string]: paint(c) }} onClick={() => choose(c)} />
           ))}
         </div>
       )}
       {open && (
-        <div className="pb-picker__full">
-          <div ref={sv} className="pb-picker__sv" style={{ ["--hue" as string]: `hsl(${hsv.h} 100% 50%)` }}
+        <div className="cc-picker__full">
+          <div ref={sv} className="cc-picker__sv" style={{ ["--hue" as string]: `hsl(${hsv.h} 100% 50%)` }}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragSv(e); }}
             onPointerMove={(e) => { if (e.buttons) dragSv(e); }}
             onPointerUp={(e) => dragSv(e, true)}>
-            <span className="pb-picker__knob" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hsvToHex(hsv) }} />
+            <span className="cc-picker__knob" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hsvToHex(hsv) }} />
           </div>
-          <input className="pb-picker__hue" type="range" min={0} max={359} value={Math.round(hsv.h)} aria-label="Hue"
+          <input className="cc-picker__hue" type="range" min={0} max={359} value={Math.round(hsv.h)} aria-label="Hue"
             onChange={(e) => fromHsv({ ...hsv, h: Number(e.target.value) })}
             onPointerUp={() => choose(hsvToHex(hsv), true)} />
-          <label className="pb-picker__hex">
-            <span className="pb-picker__chip" style={{ background: normalizeHex(hex) ?? value }} />
+          <label className="cc-picker__hex">
+            <span className="cc-picker__chip" style={{ background: normalizeHex(hex) ?? value }} />
             <input value={hex} aria-label="Hex colour" spellCheck={false}
               onChange={(e) => { setHex(e.target.value); const n = normalizeHex(e.target.value); if (n) { setHsv(hexToHsv(n)); choose(n, false); } }}
               onBlur={() => { const n = normalizeHex(hex); if (n) choose(n, true); else setHex(value); }} />

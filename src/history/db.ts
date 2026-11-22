@@ -11,7 +11,7 @@ let opened: Promise<IDBPDatabase<HistoryDB> | null> | null = null;
 
 export function historyDb(): Promise<IDBPDatabase<HistoryDB> | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
-  opened ??= openDB<HistoryDB>("puffin-history", 1, {
+  opened ??= openDB<HistoryDB>("condor-history", 1, {
     upgrade(db) { db.createObjectStore("snapshots", { keyPath: "id" }).createIndex("byBoard", "boardId"); },
   }).catch(() => null);
   return opened;

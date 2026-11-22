@@ -6,7 +6,7 @@ import { historyState, redo, undo } from "@/store/boardStore";
 export function UndoButtons() {
   const { canUndo, canRedo } = useStore(historyState);
   return (
-    <div className="pb-undo" data-no-canvas role="group" aria-label="Undo and redo">
+    <div className="cc-undo" data-no-canvas role="group" aria-label="Undo and redo">
       <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => undo()}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M7.5 5 4 8.5 7.5 12" /><path d="M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9" />

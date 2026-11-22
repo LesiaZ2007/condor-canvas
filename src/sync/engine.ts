@@ -1,4 +1,5 @@
 "use client";
+import "@/persist/rename";
 import { createStore } from "zustand/vanilla";
 import type { Board, Item } from "@/model/types";
 import { newId } from "@/model/ids";
@@ -15,7 +16,7 @@ import { MAX_CHANGES, type ServerRecord, type SyncRecord, type SyncResponse } fr
 export type SyncStatus = "off" | "syncing" | "ok" | "offline" | "notReady" | "error";
 export const syncStore = createStore<{ status: SyncStatus; code: string | null; lastAt: number | null; message?: string }>(() => ({ status: "off", code: null, lastAt: null }));
 
-const SETTINGS = "pb-sync", OUTBOX = "pb-sync-outbox", UPLOADED = "pb-sync-up";
+const SETTINGS = "cc-sync", OUTBOX = "cc-sync-outbox", UPLOADED = "cc-sync-up";
 /** device: this device's id on the sync (new each time it joins) */
 type Settings = { code: string; cursor: number; device?: string };
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
@@ -123,6 +124,9 @@ async function round(): Promise<boolean> {
   write(SETTINGS, settings);
   return res.more || Object.keys(outbox).length > 0;
 }
+
+/** How many changes on this device haven't reached the sync server yet. */
+export const waitingChanges = () => Object.keys(outbox).length;
 
 /** Sends waiting changes and fetches new ones; safe to call any time. */
 export function syncNow(): Promise<void> {

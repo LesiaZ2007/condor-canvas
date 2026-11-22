@@ -36,8 +36,8 @@ const PANEL_TOOLS: Tool[] = ["pen", "highlighter", "sticky", "shape", "text"];
 export function Thickness({ value, min, max, step, color, opacity = 1, label = "Thickness", onChange }:
   { value: number; min: number; max: number; step: number; color: string; opacity?: number; label?: string; onChange: (v: number) => void }) {
   return (
-    <div className="pb-popover__row pb-thick">
-      <span className="pb-thick__preview" aria-hidden="true">
+    <div className="cc-popover__row cc-thick">
+      <span className="cc-thick__preview" aria-hidden="true">
         <span style={{ height: Math.min(value, 36), background: paint(color), opacity }} />
       </span>
       <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
@@ -48,10 +48,10 @@ export function Thickness({ value, min, max, step, color, opacity = 1, label = "
 
 export function TextSize({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="pb-popover__row pb-thick">
-      <span className="pb-thick__aa" aria-hidden="true" style={{ fontSize: Math.min(value, 30) }}>Aa</span>
+    <div className="cc-popover__row cc-thick">
+      <span className="cc-thick__aa" aria-hidden="true" style={{ fontSize: Math.min(value, 30) }}>Aa</span>
       <input type="range" aria-label="Text size" min={11} max={48} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <span className="pb-thick__num">{value}</span>
+      <span className="cc-thick__num">{value}</span>
     </div>
   );
 }
@@ -59,10 +59,10 @@ export function TextSize({ value, onChange }: { value: number; onChange: (v: num
 export function Segmented<T extends string | number>({ options, value, onPick, label }:
   { options: { v: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return (
-    <div className="pb-seg" role="radiogroup" aria-label={label}>
+    <div className="cc-seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={String(o.v)} role="radio" aria-checked={o.v === value} onClick={() => onPick(o.v)}
-          className={o.v === "serif" ? "pb-f-serif" : o.v === "hand" ? "pb-f-hand" : o.v === "mono" ? "pb-f-mono" : undefined}>{o.label}</button>
+          className={o.v === "serif" ? "cc-f-serif" : o.v === "hand" ? "cc-f-hand" : o.v === "mono" ? "cc-f-mono" : undefined}>{o.label}</button>
       ))}
     </div>
   );
@@ -70,9 +70,9 @@ export function Segmented<T extends string | number>({ options, value, onPick, l
 
 export function StickySwatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
-    <div className="pb-popover__row">
+    <div className="cc-popover__row">
       {STICKY_COLORS.map((c) => (
-        <button key={c} className="pb-swatch pb-swatch--paper" aria-label={`Colour ${c}`} aria-pressed={c === value}
+        <button key={c} className="cc-swatch cc-swatch--paper" aria-label={`Colour ${c}`} aria-pressed={c === value}
           style={{ ["--sw" as string]: c }} onClick={() => onPick(c)} />
       ))}
     </div>
@@ -80,7 +80,7 @@ export function StickySwatches({ value, onPick }: { value: string; onPick: (c: s
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="pb-section"><span className="pb-section__title">{title}</span>{children}</div>;
+  return <div className="cc-section"><span className="cc-section__title">{title}</span>{children}</div>;
 }
 
 /** Options for the active tool, or for what's selected when using Select. */
@@ -93,11 +93,11 @@ function StylePanel({ tool }: { tool: Tool }) {
   if (tool === "select") return null; // selection options float next to the selection (SelectionBar)
 
   if (tool === "pen") return (
-    <div className="pb-popover" role="dialog" aria-label="Pen options">
+    <div className="cc-popover" role="dialog" aria-label="Pen options">
       <ColorPicker palette={INK_PALETTE} value={st.penColor} onPick={(c) => set({ penColor: c })} />
       <Thickness value={st.penSize} min={1} max={16} step={0.5} color={st.penColor} onChange={(v) => set({ penSize: v })} />
       <Segmented label="Nib" value={st.penNib} options={NIBS} onPick={(v) => set({ penNib: v })} />
-      <label className="pb-switch">
+      <label className="cc-switch">
         <input type="checkbox" checked={st.autoShapes} onChange={(e) => set({ autoShapes: e.target.checked })} />
         <span>Always snap shapes</span>
         <small>or hold the pen still at the end of a stroke</small>
@@ -105,22 +105,22 @@ function StylePanel({ tool }: { tool: Tool }) {
     </div>
   );
   if (tool === "highlighter") return (
-    <div className="pb-popover" role="dialog" aria-label="Highlighter options">
+    <div className="cc-popover" role="dialog" aria-label="Highlighter options">
       <ColorPicker palette={HL_PALETTE} value={st.hlColor} onPick={(c) => set({ hlColor: c })} />
       <Thickness value={st.hlSize} min={6} max={40} step={1} color={st.hlColor} opacity={st.hlOpacity} onChange={(v) => set({ hlSize: v })} />
       <Segmented label="Strength" value={st.hlOpacity} options={HL_STRENGTH} onPick={(v) => set({ hlOpacity: v })} />
     </div>
   );
   if (tool === "text") return (
-    <div className="pb-popover" role="dialog" aria-label="Text options">
+    <div className="cc-popover" role="dialog" aria-label="Text options">
       <FontPicker value={st.textFont} onPick={(v) => set({ textFont: v })} />
       <TextSize value={st.textSize} onChange={(v) => set({ textSize: v })} />
-      <span className="pb-sub">Colour</span>
+      <span className="cc-sub">Colour</span>
       <ColorPicker palette={INK_PALETTE} value={st.textColor} onPick={(c) => set({ textColor: c })} />
     </div>
   );
   if (tool === "shape") return (
-    <div className="pb-popover pb-popover--wide" role="dialog" aria-label="Shape options">
+    <div className="cc-popover cc-popover--wide" role="dialog" aria-label="Shape options">
       <ShapeGrid value={st.shapeKind} onPick={(v) => set({ shapeKind: v })} />
       <ShapeStyle stroke={st.penColor} fill={st.shapeFill} width={st.shapeWidth} dash={st.shapeDash}
         onChange={(p) => set({
@@ -132,7 +132,7 @@ function StylePanel({ tool }: { tool: Tool }) {
     </div>
   );
   if (tool === "sticky") return (
-    <div className="pb-popover" role="dialog" aria-label="Sticky note options">
+    <div className="cc-popover" role="dialog" aria-label="Sticky note options">
       <StickySwatches value={st.stickyColor} onPick={(c) => set({ stickyColor: c })} />
       <Segmented label="Lettering" value={st.stickyFont} onPick={(v) => set({ stickyFont: v })}
         options={[{ v: "hand", label: "Handwritten" }, { v: "type", label: "Typed" }]} />
@@ -146,10 +146,10 @@ export const FILLS = ["#ffffff", "#f5f2ed", "#cfe6d4", "#cfe0f2", "#e2d6ef", "#f
 /** No background, or one of a few soft fills. */
 export function FillPicker({ value, onPick, label = "Background" }: { value: string | null | undefined; onPick: (c: string | null) => void; label?: string }) {
   return (
-    <div className="pb-popover__row pb-fill" role="radiogroup" aria-label={label}>
-      <button role="radio" aria-checked={!value} className="pb-swatch pb-swatch--none" aria-label="No background" onClick={() => onPick(null)} />
+    <div className="cc-popover__row cc-fill" role="radiogroup" aria-label={label}>
+      <button role="radio" aria-checked={!value} className="cc-swatch cc-swatch--none" aria-label="No background" onClick={() => onPick(null)} />
       {FILLS.map((c) => (
-        <button key={c} role="radio" aria-checked={c === value} className="pb-swatch pb-swatch--paper" aria-label={`Background ${c}`}
+        <button key={c} role="radio" aria-checked={c === value} className="cc-swatch cc-swatch--paper" aria-label={`Background ${c}`}
           style={{ ["--sw" as string]: c }} onClick={() => onPick(c)} />
       ))}
     </div>
@@ -171,7 +171,7 @@ const SHAPES: { v: ShapeKind | "area"; label: string; d: ReactNode }[] = [
 
 function ShapeGrid({ value, onPick }: { value: ShapeKind | "area"; onPick: (v: ShapeKind | "area") => void }) {
   return (
-    <div className="pb-shapes" role="radiogroup" aria-label="Shape">
+    <div className="cc-shapes" role="radiogroup" aria-label="Shape">
       {SHAPES.map((s) => (
         <button key={s.v} role="radio" aria-checked={s.v === value} aria-label={s.label} title={s.label} onClick={() => onPick(s.v)}>
           <svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{s.d}</svg>
@@ -201,11 +201,11 @@ export function AngleControl({ id }: { id: string }) {
   if (!it) return null;
   const set = (rot: number) => apply([{ t: "put", item: { ...boardStore.getState().items[id], rot } }], { mergeKey: `rot:${id}` });
   return (
-    <div className="pb-popover__row pb-thick">
-      <span className="pb-thick__aa" aria-hidden="true" style={{ fontSize: 13 }}>{Math.round(it.rot || 0)}°</span>
+    <div className="cc-popover__row cc-thick">
+      <span className="cc-thick__aa" aria-hidden="true" style={{ fontSize: 13 }}>{Math.round(it.rot || 0)}°</span>
       <input type="range" aria-label="Angle" min={-180} max={180} step={1} value={Math.round(it.rot || 0)}
         onChange={(e) => set(Number(e.target.value))} onPointerUp={() => sealHistory()} />
-      <button className="pb-mini" onClick={() => { set(0); sealHistory(); }}>Straighten</button>
+      <button className="cc-mini" onClick={() => { set(0); sealHistory(); }}>Straighten</button>
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function LabelField({ item }: { item: LinkItem | ImageItem }) {
   const setStyle = (p: Partial<LabelStyle>) => put({ labelStyle: { ...style, ...p } });
   return (
     <Section title="Label">
-      <input className="pb-labelfield" value={v} placeholder={item.kind === "link" ? "Name this link" : "Caption this image"}
+      <input className="cc-labelfield" value={v} placeholder={item.kind === "link" ? "Name this link" : "Caption this image"}
         onChange={(e) => setV(e.target.value)} onBlur={commit}
         onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
       {live?.label && (
@@ -232,9 +232,9 @@ export function LabelField({ item }: { item: LinkItem | ImageItem }) {
           {item.kind === "image" && <Segmented label="Label position" value={style.pos ?? "below"} options={LABEL_POS} onPick={(p) => setStyle({ pos: p })} />}
           <FontPicker value={style.font ?? "hand"} onPick={(f) => setStyle({ font: f })} />
           <TextSize value={style.size ?? (style.font && style.font !== "hand" ? 14 : 20)} onChange={(s) => setStyle({ size: s })} />
-          <span className="pb-sub">Colour</span>
+          <span className="cc-sub">Colour</span>
           <ColorPicker palette={INK_PALETTE} value={style.color ?? "auto"} onPick={(c) => setStyle({ color: c })} />
-          <span className="pb-sub">Background</span>
+          <span className="cc-sub">Background</span>
           <FillPicker value={style.bg} onPick={(c) => setStyle({ bg: c ?? undefined })} />
         </>
       )}
@@ -269,15 +269,15 @@ export function Toolbar({ onImage }: { onImage?: () => void }) {
   const dot = (t: Tool) => (t === "pen" ? st.penColor : t === "highlighter" ? st.hlColor : t === "sticky" ? st.stickyColor : t === "text" ? st.textColor : null);
 
   return (
-    <div className="pb-toolbar" data-no-canvas>
+    <div className="cc-toolbar" data-no-canvas>
       {(tool === "select" || popover) && <StylePanel tool={tool} />}
-      <div className="pb-toolbar__pill" role="toolbar" aria-label="Tools">
+      <div className="cc-toolbar__pill" role="toolbar" aria-label="Tools">
         {TOOLS.map((t) => (
-          <button key={t.tool} className="pb-tool" aria-label={t.label}
+          <button key={t.tool} className="cc-tool" aria-label={t.label}
             title={`${t.label} (${t.key.toUpperCase()})${PANEL_TOOLS.includes(t.tool) ? ". Tap again for options" : ""}`}
             aria-pressed={tool === t.tool} onClick={() => pick(t.tool)}>
             {t.icon}
-            {dot(t.tool) && <i className="pb-tool__dot" style={{ background: paint(dot(t.tool)) }} />}
+            {dot(t.tool) && <i className="cc-tool__dot" style={{ background: paint(dot(t.tool)) }} />}
           </button>
         ))}
       </div>

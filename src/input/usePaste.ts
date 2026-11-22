@@ -98,7 +98,7 @@ export async function copySelection(cut: boolean): Promise<void> {
   try {
     await navigator.clipboard.write([new ClipboardItem({
       "text/plain": new Blob([text], { type: "text/plain" }),
-      "text/html": new Blob([`<div data-puffin="${token}">${esc(text)}</div>`], { type: "text/html" }),
+      "text/html": new Blob([`<div data-condor="${token}">${esc(text)}</div>`], { type: "text/html" }),
     })]);
   } catch { /* clipboard blocked: the in-app copy still works via the menu's Paste */ lastToken = token; }
   lastToken = token;
@@ -149,7 +149,7 @@ export function usePasteAndDrop(tabId: string, el: RefObject<HTMLElement | null>
       const token = copyItems(items);
       const text = summary(items);
       e.clipboardData.setData("text/plain", text);
-      e.clipboardData.setData("text/html", `<div data-puffin="${token}">${esc(text)}</div>`);
+      e.clipboardData.setData("text/html", `<div data-condor="${token}">${esc(text)}</div>`);
       e.preventDefault();
       if (cut) { apply(deleteSelection(sel, boardStore.getState().items)); clearSelection(); }
     };
