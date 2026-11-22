@@ -9,5 +9,3 @@ playwright-report/
 next-env.d.ts
 .env*
 .vercel
-
-.vercel
