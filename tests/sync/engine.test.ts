@@ -66,6 +66,21 @@ describe("sync on this device", () => {
     expect((boardStore.getState().items.n as StickyItem).text).toBe("3mm axle");
   });
 
+  it("marks what arrives from the other device, but not the first download when joining", async () => {
+    const { arrivalStore, arrived } = await import("@/sync/arrivals");
+    arrivalStore.setState({ items: {}, boards: {} });
+    const board = createBoard("D");
+    const tabId = board.tabOrder[0];
+    server.exchange(CODE, { since: 0, changes: [{ kind: "item", id: "old", at: 900, data: sticky("old", tabId, "from before", 900) }] });
+    await enableSync(CODE);
+    await syncNow();
+    expect(arrived("old", Date.now())).toBe(false);
+    server.exchange(CODE, { since: 0, changes: [{ kind: "item", id: "new", at: Date.now(), data: sticky("new", tabId, "just now", Date.now()) }] });
+    await syncNow();
+    expect(arrived("new", Date.now())).toBe(true);
+    expect(arrivalStore.getState().boards[board.id]).toBeDefined();
+  });
+
   it("moving around a tab sends nothing", async () => {
     const board = createBoard("C");
     await enableSync(CODE);

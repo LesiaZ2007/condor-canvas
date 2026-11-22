@@ -7,6 +7,7 @@ import { getDb, initApp } from "@/persist/bootstrap";
 import { getBlob } from "@/persist/db";
 import { putImageBlob } from "@/items/blobs";
 import { blobKeysOf } from "@/persist/backup";
+import { markArrivals } from "./arrivals";
 import { changedKeys, keyOf, recordFor, remoteOps, resolveRejected, type Lookup } from "./core";
 import { MAX_CHANGES, type ServerRecord, type SyncRecord, type SyncResponse } from "./protocol";
 
@@ -105,8 +106,11 @@ async function round(): Promise<boolean> {
   const fixes = resolveRejected(res.rejected, s, newId, Date.now());
   const copies = fixes.filter((o) => o.t === "put" && !res.rejected.some((r) => r.id === o.item.id));
   const theirs = fixes.filter((o) => !copies.includes(o));
+  const incoming = [...theirs, ...remoteOps(res.changes, boardStore.getState(), dirty)];
   applyingRemote = true;
-  try { applyRemote([...theirs, ...remoteOps(res.changes, boardStore.getState(), dirty)]); } finally { applyingRemote = false; }
+  try { applyRemote(incoming); } finally { applyingRemote = false; }
+  // mark what came from the other device (not the first full download when joining)
+  if (settings.cursor) markArrivals(incoming, boardStore.getState().tabs, Date.now());
   if (copies.length) apply(copies, { undoable: false }); // kept words go back up as new notes
   for (const t of Object.values(boardStore.getState().tabs)) tabSeen.set(t.id, `${t.boardId}\u0000${t.name}`);
   settings = { ...settings, cursor: res.cursor };

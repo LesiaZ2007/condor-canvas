@@ -84,7 +84,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
         </button>
       </nav>
       <SaveNotice />
-      <SyncNotice />
+      <SyncNotice boardId={boardId} />
       <SearchButton boardId={boardId} />
       <InboxTray boardId={boardId} />
       <AreasMenu />

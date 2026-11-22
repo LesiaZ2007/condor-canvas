@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { disableSync, enableSync, syncNow, syncStore, type SyncStatus } from "@/sync/engine";
 import { formatCode, formatPair, newSyncCode, readTypedCode } from "@/sync/protocol";
+import { arrivalStore, ARRIVAL_MS } from "@/sync/arrivals";
 
 const ago = (t: number | null) => {
   if (!t) return "";
@@ -22,8 +23,20 @@ export function statusText(status: SyncStatus, lastAt: number | null, message?: 
 }
 
 /** Shown on a board only when sync needs attention, next to the save notice. */
-export function SyncNotice() {
+export function SyncNotice({ boardId }: { boardId?: string }) {
   const { status } = useStore(syncStore);
+  const arrivedAt = useStore(arrivalStore, (s) => (boardId ? s.boards[boardId] : undefined));
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (arrivedAt === undefined) return;
+    const left = arrivedAt + ARRIVAL_MS - Date.now();
+    if (left <= 0) return;
+    const t = setTimeout(() => tick((n) => n + 1), left);
+    return () => clearTimeout(t);
+  }, [arrivedAt]);
+  if (arrivedAt !== undefined && Date.now() - arrivedAt < ARRIVAL_MS && status === "ok") {
+    return <span className="pb-savenotice pb-savenotice--arrived" role="status">Updated from your other device</span>;
+  }
   if (status !== "offline" && status !== "error" && status !== "notReady") return null;
   return <span className="pb-savenotice" role="status">{status === "offline" ? "Offline: will sync later" : "Sync paused"}</span>;
 }
