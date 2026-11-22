@@ -58,6 +58,7 @@ let start: Vec | null = null;
 let fromEp: Endpoint | null = null;
 
 registerTool("shape", {
+  cancel(ctx) { ctx.setPreview(null); start = null; fromEp = null; },
   down(ctx, e) { start = ctx.toWorld(e); },
   move(ctx, e) {
     if (!start) return;
@@ -89,6 +90,7 @@ function arrowItem(ctx: ToolContext, from: Endpoint, to: Endpoint, stroke: strin
 }
 
 registerTool("arrow", {
+  cancel(ctx) { ctx.setPreview(null); start = null; fromEp = null; },
   down(ctx, e) {
     start = ctx.toWorld(e);
     const hit = attachable(ctx.tabId, start);

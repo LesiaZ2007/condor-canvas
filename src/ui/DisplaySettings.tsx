@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Board, ThemeId } from "@/model/types";
 import { apply, boardStore, useBoardStore } from "@/store/boardStore";
 import { themes, themeVars } from "@/theme/themes";
+import { setFingerDraw, useToolStore } from "@/canvas/tools";
 
 const ORDER: ThemeId[] = ["studio", "clean", "dusk"];
 
@@ -14,6 +15,7 @@ function put(boardId: string, patch: Partial<Board>) {
 /** Per-board look: theme, grid, and the printed (tilted, hand-drawn) feel. */
 export function DisplaySettings({ boardId }: { boardId: string }) {
   const board = useBoardStore((s) => s.boards[boardId]);
+  const finger = useToolStore((s) => s.fingerDraw);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,6 +61,13 @@ export function DisplaySettings({ boardId }: { boardId: string }) {
               </button>
             ))}
           </div>
+          <span className="pb-section__title">Finger draws</span>
+          <div className="pb-seg" role="radiogroup" aria-label="Finger draws">
+            {([["auto", "Auto"], ["on", "Always"], ["off", "Never"]] as const).map(([v, l]) => (
+              <button key={v} role="radio" aria-checked={finger === v} onClick={() => setFingerDraw(v)}>{l}</button>
+            ))}
+          </div>
+          <small className="pb-hint">Auto: one finger draws until this device uses a pen; then the pen draws and fingers move the board.</small>
           <label className="pb-switch">
             <input type="checkbox" checked={tilt} onChange={(e) => put(boardId, { tilt: e.target.checked })} />
             <span>Printed look</span>

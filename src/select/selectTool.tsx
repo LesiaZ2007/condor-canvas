@@ -114,8 +114,15 @@ registerTool("select", {
       lastTap = { id: id ?? "", t: e.timeStamp };
       selStore.setState({ sel: hit }); mode = "move"; return;
     }
+    // By finger, empty board pans (and clears the selection); with a pen or mouse it starts a lasso.
+    if (e.pointerType === "touch") { selStore.setState({ sel: emptySelection(), lasso: null }); mode = null; return "pan"; }
     selStore.setState({ sel: emptySelection(), lasso: [p] });
     mode = "lasso";
+  },
+  cancel() {
+    selStore.setState({ lasso: null });
+    if (moved) sealHistory();
+    mode = null;
   },
   move(ctx, e) {
     const p = ctx.toWorld(e);
@@ -166,6 +173,7 @@ registerTool("eraser", {
   down(ctx, e) { eraseKey = newId(); eraseLast = ctx.toWorld(e); eraseHere(ctx, eraseLast); },
   move(ctx, e) { eraseHere(ctx, ctx.toWorld(e)); },
   up() { sealHistory(); },
+  cancel() { sealHistory(); },
 });
 
 /** Selection outline, handles and lasso, in world space. */

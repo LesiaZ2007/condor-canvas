@@ -7,6 +7,7 @@ import { useToolStore } from "@/canvas/tools";
 import { selStore, selectionBounds } from "@/select/selectTool";
 import { restyleSelection, type StylePatch } from "@/select/restyle";
 import { reorderLayers, type LayerMove } from "@/select/layers";
+import { deleteSelection } from "@/select/selection";
 import { rotatable } from "@/select/rotate";
 import { editStore } from "@/items/textEditing";
 import { ColorPicker } from "./ColorPicker";
@@ -148,7 +149,7 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const insideTop = Math.max(0, topOnScreen) + gapPx;
   const panelMax = Math.max(120, (inside ? viewH - insideTop : room - gapPx) - 44 - 20);
   // Keep the bar and its panel fully on screen horizontally (panel is 304px wide).
-  const BAR_W = 316, MARGIN = 12;
+  const MARGIN = 12, BAR_W = Math.min(316, viewW - MARGIN * 2);
   const leftOnScreen = Math.min(Math.max((b.x - cameraX) * zoom, MARGIN), Math.max(MARGIN, viewW - BAR_W - MARGIN));
   const left = cameraX + leftOnScreen * inv;
   const insideY = cameraY + insideTop * inv;
@@ -165,6 +166,8 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
         {sections.map((s) => (
           <button key={s.key} aria-expanded={open === s.key} onClick={() => setOpen(open === s.key ? null : s.key)}>{s.label}</button>
         ))}
+        <button className="pb-selbar__danger" aria-label="Delete selection"
+          onClick={() => { apply(deleteSelection(selStore.getState().sel, boardStore.getState().items)); selStore.setState({ sel: { itemIds: [], strokeRefs: [] }, panel: null }); }}>Delete</button>
       </div>
       {current && <div className="pb-popover pb-selbar__panel" role="dialog" aria-label={current.label}>{current.body}</div>}
     </div>
