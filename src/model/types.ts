@@ -1,0 +1,59 @@
+export type Vec = { x: number; y: number };
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/** x,y is the world point shown at the screen origin. */
+export type Camera = { x: number; y: number; zoom: number };
+
+export type ThemeId = "studio" | "clean" | "dusk";
+
+export type ItemBase = {
+  id: string;
+  tabId: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+  rot: number;
+  updatedAt: number;
+};
+
+export type TextSpan = { text: string; bold?: boolean };
+export type TextBlock = { type: "h" | "p" | "li"; spans: TextSpan[] };
+
+export type Endpoint = { itemId: string } | { point: Vec };
+
+/** points: world x, world y, pressure */
+export type Stroke = {
+  id: string;
+  points: [number, number, number][];
+  color: string;
+  size: number;
+  highlighter: boolean;
+};
+
+export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number };
+export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[] };
+export type StickyItem = ItemBase & { kind: "sticky"; text: string };
+export type ShapeItem = ItemBase & {
+  kind: "shape";
+  shape: "rect" | "ellipse" | "line";
+  stroke: string;
+  fill: string | null;
+};
+export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint; stroke: string };
+export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
+
+export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk;
+export type ItemKind = Item["kind"];
+
+export type Board = {
+  id: string;
+  name: string;
+  themeId: ThemeId;
+  tabOrder: string[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Tab = { id: string; boardId: string; name: string; camera: Camera };
