@@ -24,10 +24,18 @@ describe("link previews", () => {
     expect(applyPreview(link({ label: "My cam notes" }), { title: "Cams" }, null).label).toBe("My cam notes");
   });
 
-  it("only links without details (and not videos) still need a preview", () => {
+  it("video links get their real title but keep their video shape and no extra picture", () => {
+    const v = link({ url: "https://youtu.be/dQw4w9WgXcQ", w: 360, h: 247 });
+    const out = applyPreview(v, { title: "Big Buck Bunny", image: "https://i.ytimg.com/x.jpg" }, "snap");
+    expect(out.title).toBe("Big Buck Bunny");
+    expect(out.snapshotKey).toBeUndefined();
+    expect(out.h).toBe(247);
+  });
+
+  it("only links without details still need a preview", () => {
     expect(needsPreview(link())).toBe(true);
     expect(needsPreview(link({ fetchedAt: 5 }))).toBe(false);
-    expect(needsPreview(link({ url: "https://youtu.be/dQw4w9WgXcQ" }))).toBe(false);
+    expect(needsPreview(link({ url: "https://youtu.be/dQw4w9WgXcQ" }))).toBe(true);
     expect(needsPreview(link({ previewTries: 3 }))).toBe(false);
   });
 });

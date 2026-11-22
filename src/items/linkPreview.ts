@@ -9,7 +9,7 @@ const MAX_TRIES = 3;
 
 export type Preview = { title?: string; site?: string; description?: string; image?: string; frameable?: boolean };
 
-export const needsPreview = (l: LinkItem) => !l.fetchedAt && (l.previewTries ?? 0) < MAX_TRIES && !videoInfo(l.url);
+export const needsPreview = (l: LinkItem) => !l.fetchedAt && (l.previewTries ?? 0) < MAX_TRIES;
 
 /** The card after its page details arrive. Your own label is never replaced. */
 export function applyPreview(l: LinkItem, p: Preview, snapshotKey: string | null): LinkItem {
@@ -21,6 +21,7 @@ export function applyPreview(l: LinkItem, p: Preview, snapshotKey: string | null
     frameable: p.frameable ?? l.frameable,
     fetchedAt: Date.now(),
   };
+  if (videoInfo(l.url)) return next; // videos keep their own shape and thumbnail
   if (snapshotKey) { next.snapshotKey = snapshotKey; next.w = LINK_W; next.h = SNAP_H + TEXT_H; }
   else if (!next.snapshotKey) next.h = TEXT_H;
   return next;
@@ -41,7 +42,7 @@ export async function enrichLink(id: string, deps: Deps): Promise<void> {
   inFlight.add(id);
   try {
     const p = await deps.fetchJson(`/api/preview?url=${encodeURIComponent(l.url)}`);
-    const key = p.image ? await deps.storeImage(p.image).catch(() => null) : null;
+    const key = p.image && !videoInfo(l.url) ? await deps.storeImage(p.image).catch(() => null) : null;
     const cur = boardStore.getState().items[id];
     if (cur?.kind === "link") apply([{ t: "put", item: applyPreview(cur, p, key) }], { undoable: false });
   } catch {

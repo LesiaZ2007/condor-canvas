@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apply, boardStore } from "@/store/boardStore";
 import type { LinkItem } from "@/model/types";
-import { embedUrl, fallbackThumb, thumbUrl, videoInfo, videoSize, type VideoInfo } from "./video";
+import { embedUrl, fallbackThumb, thumbUrl, videoInfo, videoSize, VIDEO_BAR, type VideoInfo } from "./video";
+import { addMoment, formatTime, parseTime, removeMoment, videoCardHeight } from "./moments";
 import { imageUrl } from "./blobs";
 import { openReader } from "@/ui/ReaderPanel";
 
@@ -56,31 +57,84 @@ export function LinkCard({ item }: { item: LinkItem }) {
   );
 }
 
+const YT_ORIGINS = ["https://www.youtube-nocookie.com", "https://www.youtube.com"];
+
+/**
+ * A playable video card with timestamped notes ("moments"). While playing, the player reports its
+ * time so "Moment" can capture it; tapping a moment jumps there.
+ */
 function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
   const [playing, setPlaying] = useState(false);
+  const [startAt, setStartAt] = useState<number | undefined>(video.start);
   const [thumb, setThumb] = useState(thumbUrl(video));
-  // Cards made before video support (or resized oddly) snap to the video's shape, keeping their width.
+  const [adding, setAdding] = useState<{ time: string; text: string } | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const now = useRef(0);
+
+  // Keep the card the video's shape (plus moment rows), keeping its width.
   useEffect(() => {
-    const want = videoSize(video, item.w);
-    if (Math.abs(want.h - item.h) > 2) {
+    const want = videoCardHeight(item);
+    if (Math.abs(want - item.h) > 2) {
       const cur = boardStore.getState().items[item.id];
-      if (cur) apply([{ t: "put", item: { ...cur, h: want.h } }], { undoable: false });
+      if (cur) apply([{ t: "put", item: { ...cur, h: want } }], { undoable: false });
     }
-  }, [video, item.w, item.h, item.id]);
+  }, [item]);
+
+  // Listen to the player for its current time.
+  useEffect(() => {
+    if (!playing) return;
+    const onMsg = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      let d: unknown = e.data;
+      if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
+      const m = d as { event?: string; info?: { currentTime?: number }; data?: { seconds?: number } };
+      if (m.info?.currentTime !== undefined) now.current = m.info.currentTime;
+      if (m.event === "timeupdate" && m.data?.seconds !== undefined) now.current = m.data.seconds;
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [playing]);
+
+  const post = (msg: object) => {
+    const w = frame.current?.contentWindow;
+    if (!w) return;
+    if (video.provider === "youtube") for (const o of YT_ORIGINS) w.postMessage(JSON.stringify(msg), o);
+    else w.postMessage(JSON.stringify(msg), "https://player.vimeo.com");
+  };
+  const onLoad = () => {
+    if (video.provider === "youtube") post({ event: "listening", id: item.id, channel: "widget" });
+    else post({ method: "addEventListener", value: "timeupdate" });
+  };
+  const jump = (t: number) => {
+    if (!playing) { setStartAt(t); setPlaying(true); return; }
+    if (video.provider === "youtube") { post({ event: "command", func: "seekTo", args: [t, true] }); post({ event: "command", func: "playVideo", args: [] }); }
+    else { post({ method: "setCurrentTime", value: t }); post({ method: "play" }); }
+    now.current = t;
+  };
+  const save = () => {
+    if (!adding) return;
+    const t = parseTime(adding.time);
+    if (t === null || !adding.text.trim()) return;
+    const cur = boardStore.getState().items[item.id];
+    if (cur?.kind === "link") apply([{ t: "put", item: addMoment(cur, t, adding.text) }]);
+    setAdding(null);
+  };
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  const frameH = videoSize(video, item.w).h - VIDEO_BAR;
   const { site } = splitUrl(item.url);
+  const src = embedUrl({ ...video, start: startAt });
   return (
     <div className="pb-video">
-      <div className="pb-video__frame">
+      <div className="pb-video__frame" style={{ height: frameH, flex: "none" }}>
         {playing ? (
-          <iframe src={embedUrl(video)} title={item.label || "Video"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe ref={frame} key={src} src={src} onLoad={onLoad} title={item.label || "Video"}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         ) : (
           <>
             {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy"
               onError={() => { const f = fallbackThumb(video); if (f && f !== thumb) setThumb(f); else setThumb(null); }} />
               : <div className="pb-video__blank" />}
-            <button className="pb-video__play" aria-label="Play video" data-no-canvas
-              onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlaying(true)}>
+            <button className="pb-video__play" aria-label="Play video" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(true)}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
             </button>
           </>
@@ -88,13 +142,32 @@ function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
       </div>
       <div className="pb-video__bar">
         <span className={`pb-video__title ${labelClass(item)}`} style={labelStyle(item)}>{item.label || item.title || (video.provider === "youtube" ? "YouTube video" : "Vimeo video")}</span>
-        <span className="pb-video__site">{site}</span>
-        {playing ? (
-          <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlaying(false)}>Stop</button>
-        ) : (
-          <a className="pb-link__open" href={item.url} target="_blank" rel="noreferrer noopener" data-no-canvas onPointerDown={(e) => e.stopPropagation()}>Open</a>
-        )}
+        <span className="pb-video__site">{item.site || site}</span>
+        <button className="pb-link__open" data-no-canvas onPointerDown={stop}
+          onClick={() => setAdding({ time: formatTime(playing ? now.current : startAt ?? 0), text: "" })}>Moment</button>
+        {playing && <button className="pb-link__open" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(false)}>Stop</button>}
       </div>
+      {adding && (
+        <form className="pb-moment-form" data-no-canvas onPointerDown={stop} onKeyDown={stop}
+          onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input aria-label="Time" className="pb-moment-form__time" value={adding.time} onChange={(e) => setAdding({ ...adding, time: e.target.value })} />
+          <input aria-label="Note for this moment" autoFocus placeholder="What happens here?" value={adding.text}
+            onChange={(e) => setAdding({ ...adding, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setAdding(null); }} />
+          <button type="submit" className="pb-mini">Add</button>
+        </form>
+      )}
+      {!!item.moments?.length && (
+        <ul className="pb-moments">
+          {item.moments.map((m) => (
+            <li key={m.id}>
+              <button className="pb-moments__t" data-no-canvas onPointerDown={stop} onClick={() => jump(m.t)} aria-label={`Play from ${formatTime(m.t)}`}>{formatTime(m.t)}</button>
+              <span className="pb-moments__text" title={m.text}>{m.text}</span>
+              <button className="pb-moments__x" data-no-canvas onPointerDown={stop} aria-label={`Remove moment at ${formatTime(m.t)}`}
+                onClick={() => { const cur = boardStore.getState().items[item.id]; if (cur?.kind === "link") apply([{ t: "put", item: removeMoment(cur, m.id) }]); }}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
