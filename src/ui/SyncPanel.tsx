@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { disableSync, enableSync, syncNow, syncStore, type SyncStatus } from "@/sync/engine";
-import { CODE_RE, formatCode, newSyncCode, normalizeCode } from "@/sync/protocol";
+import { formatCode, formatPair, newSyncCode, readTypedCode } from "@/sync/protocol";
 
 const ago = (t: number | null) => {
   if (!t) return "";
@@ -43,7 +43,43 @@ export function SyncButton() {
     return () => window.removeEventListener("pointerdown", away, true);
   }, [open]);
 
-  const typed = normalizeCode(entry);
+  const typed = readTypedCode(entry);
+  const [joining, setJoining] = useState(false);
+  const [joinMsg, setJoinMsg] = useState<string | null>(null);
+  const [pair, setPair] = useState<{ pair: string; expiresAt: number } | null>(null);
+  const [making, setMaking] = useState(false);
+  const [pairMsg, setPairMsg] = useState<string | null>(null);
+  const [showFull, setShowFull] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!pair) return; const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, [pair]);
+  const left = pair ? Math.round((pair.expiresAt - now) / 1000) : 0;
+  const join = async () => {
+    if (!typed) return;
+    setJoining(true); setJoinMsg(null);
+    try {
+      let full = typed.code;
+      if (typed.kind === "pair") {
+        const r = await fetch("/api/sync/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "claim", pair: typed.code }) });
+        const j = (await r.json().catch(() => ({}))) as { code?: string; error?: string };
+        if (!r.ok || !j.code) throw new Error(j.error ?? "Couldn’t use that code.");
+        full = j.code;
+      }
+      await enableSync(full);
+      setEntry("");
+    } catch (e) { setJoinMsg(e instanceof Error ? e.message : "Couldn’t join."); }
+    finally { setJoining(false); }
+  };
+  const makePair = async () => {
+    if (!code) return;
+    setMaking(true); setPairMsg(null);
+    try {
+      const r = await fetch("/api/sync/pair", { method: "POST", headers: { "content-type": "application/json", "x-sync-code": code }, body: JSON.stringify({ action: "create" }) });
+      const j = (await r.json().catch(() => ({}))) as { pair?: string; expiresAt?: number; error?: string };
+      if (!r.ok || !j.pair || !j.expiresAt) throw new Error(j.error ?? "Couldn’t make a code.");
+      setPair({ pair: j.pair, expiresAt: j.expiresAt }); setNow(Date.now());
+    } catch (e) { setPairMsg(navigator.onLine ? (e instanceof Error ? e.message : "Couldn’t make a code.") : "You’re offline. Connect to make a code."); }
+    finally { setMaking(false); }
+  };
   const link = code ? `${location.origin}/sync#${code}` : "";
   const copy = async (what: string, text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(null), 1800); } catch { setCopied(null); }
@@ -65,25 +101,34 @@ export function SyncButton() {
               <p className="pb-sync__lead">Keep your boards the same on your tablet and laptop.</p>
               <button className="pb-inbox__all" onClick={() => void enableSync(newSyncCode())}>Turn on sync</button>
               <span className="pb-section__title">Already syncing on another device?</span>
-              <form className="pb-sync__join" onSubmit={(e) => { e.preventDefault(); if (CODE_RE.test(typed)) void enableSync(typed); }}>
-                <input value={entry} onChange={(e) => setEntry(e.target.value)} placeholder="Sync code" aria-label="Sync code from your other device"
-                  autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-                <button type="submit" disabled={!CODE_RE.test(typed)}>Join</button>
+              <form className="pb-sync__join" onSubmit={(e) => { e.preventDefault(); void join(); }}>
+                <input value={entry} onChange={(e) => { setEntry(e.target.value); setJoinMsg(null); }} placeholder="e.g. K7MQ-4XPA" aria-label="Code from your other device"
+                  autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} />
+                <button type="submit" disabled={!typed || joining}>{joining ? "Joining…" : "Join"}</button>
               </form>
-              <p className="pb-export__msg">Or open the sync link from your other device on this one.</p>
+              {joinMsg ? <p className="pb-sync__error" role="alert">{joinMsg}</p>
+                : <p className="pb-export__msg">On your other device: Sync → Show a short code. Or open its sync link here.</p>}
             </>
           ) : (
             <>
               <p className="pb-sync__status" role="status">{statusText(status, lastAt, message)}</p>
               <span className="pb-section__title">Add another device</span>
-              <p className="pb-export__msg">Open this link on it, or type the code into its Sync menu.</p>
-              <code className="pb-sync__code">{formatCode(code)}</code>
+              {pair && left > 0 ? (
+                <>
+                  <code className="pb-sync__pair" aria-label="Short code">{formatPair(pair.pair)}</code>
+                  <p className="pb-export__msg">Type this into Sync on your other device. Works once, for {Math.ceil(left / 60)} more min.</p>
+                </>
+              ) : (
+                <button className="pb-inbox__all" disabled={making} onClick={() => void makePair()}>{making ? "Making a code…" : "Show a short code"}</button>
+              )}
+              {pairMsg && <p className="pb-sync__error" role="alert">{pairMsg}</p>}
               <div className="pb-sync__row">
                 <button onClick={() => void copy("link", link)}>{copied === "link" ? "Link copied" : "Copy link"}</button>
-                <button onClick={() => void copy("code", formatCode(code))}>{copied === "code" ? "Code copied" : "Copy code"}</button>
+                <button onClick={() => setShowFull((v) => !v)}>{showFull ? "Hide full code" : "Show full code"}</button>
                 <button onClick={() => void syncNow()}>Sync now</button>
               </div>
-              <p className="pb-export__msg">Anyone with this code can see and change your boards. Keep it private.</p>
+              {showFull && <code className="pb-sync__code">{formatCode(code)}</code>}
+              <p className="pb-export__msg">Anyone with the full code or link can see and change your boards. Keep them private.</p>
               {!confirmOff ? (
                 <button className="pb-sync__off" onClick={() => setConfirmOff(true)}>Turn off sync on this device</button>
               ) : (

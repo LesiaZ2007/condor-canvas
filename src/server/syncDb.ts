@@ -60,7 +60,7 @@ export async function exchangeWith(run: RunTx, space: string, req: SyncRequest):
   return { cursor: changes.length ? changes[changes.length - 1].seq : req.since, more, changes, rejected: rejectedRows.map(toRecord) };
 }
 
-function neonRunner(): RunTx {
+export function neonRunner(): RunTx {
   const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
   if (!url) throw new SyncError(503, "Sync isn't set up on the server yet.");
   const sql = neon(url);

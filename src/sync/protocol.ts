@@ -47,3 +47,23 @@ export function newSyncCode(rand: (n: number) => Uint8Array = (n) => crypto.getR
   return [...rand(25)].map((b) => alphabet[b & 31]).join("");
 }
 export const formatCode = (code: string) => code.match(/.{1,5}/g)!.join("-");
+
+/** Short one-time pairing codes: 8 characters, no look-alikes (0/O, 1/I/L). */
+const PAIR_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const PAIR_RE = /^[2-9A-HJKMNP-Z]{8}$/;
+export const PAIR_MINUTES = 10;
+export function newPairCode(rand: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  let out = "";
+  // 248 = 8 × 31, so every character is equally likely
+  while (out.length < 8) for (const b of rand(16)) { if (b < 248 && out.length < 8) out += PAIR_ALPHABET[b % 31]; }
+  return out;
+}
+export const formatPair = (p: string) => `${p.slice(0, 4)}-${p.slice(4)}`;
+
+/** Whatever was typed: a short pairing code or a full sync code. */
+export function readTypedCode(s: string): { kind: "pair" | "long"; code: string } | null {
+  const bare = s.replace(/[\s-]/g, "");
+  if (bare.length === 8 && PAIR_RE.test(bare.toUpperCase())) return { kind: "pair", code: bare.toUpperCase() };
+  const long = normalizeCode(bare);
+  return bare.length === 25 && CODE_RE.test(long) ? { kind: "long", code: long } : null;
+}
