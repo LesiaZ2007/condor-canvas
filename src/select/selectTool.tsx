@@ -12,6 +12,7 @@ import { arrowEnds } from "@/items/arrows";
 import { angleFromPointer, rotatable, rotateHandlePos } from "./rotate";
 import { isShiftHeld } from "@/input/keys";
 import { videoInfo } from "@/items/video";
+import { isTyping } from "@/input/typing";
 import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
@@ -177,7 +178,7 @@ export function SelectionOverlay({ tabId, zoom }: { tabId: string; zoom: number 
   useEffect(() => { if (tool !== "select") clearSelection(); }, [tool]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']")) return;
+      if (isTyping(e.target)) return;
       const s = selStore.getState().sel;
       if ((e.key === "Delete" || e.key === "Backspace") && !isEmpty(s)) {
         e.preventDefault();

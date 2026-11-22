@@ -8,6 +8,8 @@ export type SaveStatus = "ok" | "unavailable" | "error";
 const statusStore = createStore<{ status: SaveStatus }>(() => ({ status: "ok" }));
 export const getSaveStatus = () => statusStore.getState().status;
 export const useSaveStatus = () => useStore(statusStore, (s) => s.status);
+/** For saves outside the op stream (image files): shows the same "couldn't save" notice. */
+export const reportSaveError = () => statusStore.setState({ status: "error" });
 
 const RETRY_MS = 5000;
 const isQuota = (e: unknown) => e instanceof DOMException && e.name === "QuotaExceededError";

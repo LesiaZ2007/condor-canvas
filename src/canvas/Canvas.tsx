@@ -10,6 +10,7 @@ import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
+import { isTyping } from "@/input/typing";
 import { toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
@@ -112,7 +113,11 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       // (which would immediately close a note the text tool is about to open).
       const active = document.activeElement as HTMLElement | null;
       consumeTapEndedEdit();
-      if (active && node.contains(active) && active.isContentEditable) { markTapEndedEdit(); active.blur(); }
+      if (active && active !== document.body) {
+        // a tap on the board closes whatever is being typed in: notes, labels, colour codes, tab names
+        if (active.isContentEditable) markTapEndedEdit();
+        active.blur();
+      }
       e.preventDefault();
       try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
       rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
@@ -146,6 +151,8 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     const onMenu = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       e.preventDefault();
+      // a resting palm or a pen press-and-hold while writing must not open the menu
+      if (router.busy()) return;
       // a right-button drag pans; only a right click without moving opens the menu
       if (rightStart && Math.hypot(e.clientX - rightStart.x, e.clientY - rightStart.y) > 4) { rightStart = null; return; }
       rightStart = null;
@@ -173,7 +180,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
 
   // Keyboard: Space pans, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo.
   useEffect(() => {
-    const typing = (t: EventTarget | null) => !!(t as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']");
+    const typing = isTyping;
     const down = (e: KeyboardEvent) => {
       if (typing(e.target)) return;
       if (e.code === "Space" && !(e.target as HTMLElement)?.closest?.("button")) { router.setSpaceHeld(true); e.preventDefault(); }
@@ -222,7 +229,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
-        <SelectionBar zoom={camera.zoom} cameraY={camera.y} viewH={size.h} />
+        <SelectionBar zoom={camera.zoom} cameraX={camera.x} cameraY={camera.y} viewW={size.w} viewH={size.h} />
         {preview}
       </div>
       {overlay}

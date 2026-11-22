@@ -42,18 +42,20 @@ export function browserDeps(putBlob: ImageDeps["putBlob"]): ImageDeps {
 }
 
 /** Decodes, downscales to ≤2500 px, stores the result (never the original) and places a row of cards. */
-export async function addImages(tabId: string, files: Blob[], at: Vec, deps: ImageDeps): Promise<string[]> {
+export async function addImages(tabId: string, files: Blob[], at: Vec, deps: ImageDeps): Promise<{ ids: string[]; failed: number; storageFull: boolean }> {
+  let failed = 0, storageFull = false;
   const ops: Op[] = [];
   let x = at.x;
   let z = nextZ(tabId);
   for (const file of files) {
     let decoded;
-    try { decoded = await deps.decode(file); } catch { continue; }
+    try { decoded = await deps.decode(file); } catch { failed++; continue; }
     const size = fitWithin(decoded.width, decoded.height);
     const blob = await deps.encode({ source: decoded.source, blob: file }, size.w, size.h);
     if (decoded.source && "close" in decoded.source) (decoded.source as ImageBitmap).close();
     const key = newId();
-    await deps.putBlob(key, blob);
+    // If storage is full the image still goes on the board (kept in memory); the save notice says so.
+    try { await deps.putBlob(key, blob); } catch { storageFull = true; }
     const w = Math.min(PLACE_W, size.w);
     const h = Math.round((w / size.w) * size.h);
     const id = newId();
@@ -65,5 +67,5 @@ export async function addImages(tabId: string, files: Blob[], at: Vec, deps: Ima
     x += w + GAP;
   }
   apply(ops);
-  return ops.map((o) => (o.t === "put" ? o.item.id : ""));
+  return { ids: ops.map((o) => (o.t === "put" ? o.item.id : "")), failed, storageFull };
 }

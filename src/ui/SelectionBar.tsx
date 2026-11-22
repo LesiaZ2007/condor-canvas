@@ -118,7 +118,8 @@ function sectionsFor(): SectionDef[] {
 }
 
 /** Floats above (or below, if there's no room) whatever is selected, at a constant size. */
-export function SelectionBar({ zoom, cameraY, viewH }: { zoom: number; cameraY: number; viewH: number }) {
+export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
+  { zoom: number; cameraX: number; cameraY: number; viewW: number; viewH: number }) {
   const sel = useStore(selStore, (s) => s.sel);
   const lasso = useStore(selStore, (s) => s.lasso);
   const items = useBoardStore((s) => s.items);
@@ -140,15 +141,23 @@ export function SelectionBar({ zoom, cameraY, viewH }: { zoom: number; cameraY: 
   const above = spaceAbove >= spaceBelow;
   const room = Math.max(spaceAbove, spaceBelow);
   const inside = room < 70; // no room either side: sit just inside the top of the selection
-  const panelMax = Math.max(160, (inside ? viewH - Math.max(0, topOnScreen) : room) - 70);
   const inv = 1 / zoom;
-  const gap = (above ? 52 : 18) * inv; // above: clear the rotate handle
+  const gapPx = above ? 52 : 18; // above: clear the rotate handle
+  const gap = gapPx * inv;
+  // Space left for the open panel once the chip row and gaps are taken: never taller than the screen allows.
+  const insideTop = Math.max(0, topOnScreen) + gapPx;
+  const panelMax = Math.max(120, (inside ? viewH - insideTop : room - gapPx) - 44 - 20);
+  // Keep the bar and its panel fully on screen horizontally (panel is 304px wide).
+  const BAR_W = 316, MARGIN = 12;
+  const leftOnScreen = Math.min(Math.max((b.x - cameraX) * zoom, MARGIN), Math.max(MARGIN, viewW - BAR_W - MARGIN));
+  const left = cameraX + leftOnScreen * inv;
+  const insideY = cameraY + insideTop * inv;
   const current = sections.find((s) => s.key === open);
   return (
     <div className={`pb-selbar ${above && !inside ? "pb-selbar--above" : "pb-selbar--below"}`} data-no-canvas
       onPointerDown={(e) => e.stopPropagation()}
       style={{
-        left: b.x, top: inside ? b.y + gap : above ? b.y - gap : b.y + b.h + gap,
+        left, top: inside ? insideY : above ? b.y - gap : b.y + b.h + gap,
         transform: above && !inside ? `scale(${inv}) translateY(-100%)` : `scale(${inv})`,
         ["--pb-panel-max" as string]: `${panelMax}px`,
       }}>

@@ -37,6 +37,7 @@ export function createPointerRouter(h: RouterHandlers) {
   let tapCandidate = false;
   let tapStart = 0;
   let panned = false;
+  let lastToolUp = -Infinity;
 
   const dist = (a: Touch, b: Touch) => Math.hypot(a.x - b.x, a.y - b.y);
   const center = (a: Touch, b: Touch) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -101,6 +102,7 @@ export function createPointerRouter(h: RouterHandlers) {
     if (e.pointerId === toolPointer) {
       toolPointer = null;
       if (e.pointerType === "pen") penDown = false;
+      lastToolUp = Date.now();
       h.onToolUp(e);
     }
   }
@@ -115,5 +117,8 @@ export function createPointerRouter(h: RouterHandlers) {
     }
   }
 
-  return { down, move, up, cancel, setSpaceHeld: (v: boolean) => { spaceHeld = v; } };
+  /** Drawing/tool use in progress, or just ended: long-press menus should not open then. */
+  const busy = () => toolPointer !== null || Date.now() - lastToolUp < 300;
+
+  return { down, move, up, cancel, busy, setSpaceHeld: (v: boolean) => { spaceHeld = v; } };
 }

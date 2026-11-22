@@ -11,8 +11,11 @@ import { placementPoint } from "@/canvas/view";
 import { clearSelection, isEmpty, selStore } from "@/select/selectTool";
 import { deleteSelection, type Selection } from "@/select/selection";
 import { classifyClipboard, copyItems, pasteInternal, placeLinksAndText, type ClipboardInput } from "./paste";
+import { isTyping } from "./typing";
+import { showToast } from "@/ui/Toast";
+import { reportSaveError } from "@/persist/autosave";
 
-const typing = (t: EventTarget | null) => !!(t as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']");
+const typing = isTyping;
 
 function filesOf(dt: DataTransfer | null): Blob[] {
   if (!dt) return [];
@@ -26,7 +29,12 @@ export async function ingest(tabId: string, input: ClipboardInput, at: Vec): Pro
   const actions = classifyClipboard(input);
   const added: string[] = [];
   for (const a of actions) {
-    if (a.kind === "images") added.push(...await addImages(tabId, a.files, at, browserDeps(putImageBlob)));
+    if (a.kind === "images") {
+      const r = await addImages(tabId, a.files, at, browserDeps(putImageBlob));
+      added.push(...r.ids);
+      if (r.failed) showToast(r.failed === 1 ? "Couldn’t read that image. This format isn’t supported yet." : `Couldn’t read ${r.failed} of the images. That format isn’t supported yet.`);
+      if (r.storageFull) reportSaveError();
+    }
     if (a.kind === "internal") added.push(...pasteInternal(a.token, tabId, null));
   }
   const rest = actions.filter((a) => a.kind === "link" || a.kind === "text");

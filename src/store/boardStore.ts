@@ -104,20 +104,46 @@ export function apply(ops: Op[], opts: { undoable?: boolean; mergeKey?: string }
   const now = Date.now();
   const stamped = ops.map((o) => stamp(o, now));
   const inv = applyRaw(stamped);
-  if (opts.undoable !== false) history.record(stamped, inv, opts.mergeKey);
+  if (opts.undoable !== false) { history.record(stamped, inv, opts.mergeKey); mark++; }
 }
+
+let mark = 0;
+/** Changes whenever an undoable change is recorded — lets "Undo" buttons check nothing happened since. */
+export const historyMark = () => mark;
 
 /** Close the current merge group (e.g. at pointer up). */
 export function sealHistory(): void { history.seal(); }
 
+/** The tab an undo/redo step touches, so the change never happens out of sight. */
+function tabOf(ops: Op[], s: BoardState): string | null {
+  for (const op of ops) {
+    if (op.t === "put") return op.item.tabId;
+    if (op.t === "del" && s.items[op.id]) return s.items[op.id].tabId;
+  }
+  return null;
+}
+function showTabOf(ops: Op[], before: BoardState) {
+  const t = tabOf(ops, before) ?? tabOf(ops, boardStore.getState());
+  const s = boardStore.getState();
+  if (t && s.tabs[t] && s.activeTabId && s.activeTabId !== t) setActiveTab(t);
+}
+
 export function undo(): void {
   const step = history.popUndo();
-  if (step) applyRaw(step.inv);
+  if (!step) return;
+  const before = boardStore.getState();
+  applyRaw(step.inv);
+  showTabOf(step.inv, before);
+  mark++;
 }
 
 export function redo(): void {
   const step = history.popRedo();
-  if (step) applyRaw(step.fwd);
+  if (!step) return;
+  const before = boardStore.getState();
+  applyRaw(step.fwd);
+  showTabOf(step.fwd, before);
+  mark++;
 }
 
 export const canUndo = () => history.canUndo();

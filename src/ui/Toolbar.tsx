@@ -9,6 +9,7 @@ import { apply, boardStore, sealHistory, useBoardStore } from "@/store/boardStor
 import type { ImageItem, InkChunk, LabelStyle, LinkItem, ShapeItem, ShapeKind, TextItem } from "@/model/types";
 import { rotatable } from "@/select/rotate";
 import { FontPicker } from "./FontPicker";
+import { isTyping } from "@/input/typing";
 import { ColorPicker } from "./ColorPicker";
 import { HL_PALETTE, INK_PALETTE, paint } from "./colors";
 import {
@@ -248,7 +249,7 @@ export function Toolbar({ onImage }: { onImage?: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true'], [contenteditable='plaintext-only']")) return;
+      if (isTyping(e.target)) return;
       const t = TOOLS.find((x) => x.key === e.key.toLowerCase());
       if (t) pick(t.tool);
       if (e.key === "Escape") setPopover(false);
