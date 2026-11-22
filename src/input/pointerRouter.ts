@@ -39,6 +39,9 @@ type Touch = { x: number; y: number; sx: number; sy: number };
  * Touch: if fingers draw (no pen device), one finger → tool and two → pan/pinch;
  * otherwise one finger pans and two pinch. Touch is ignored while a pen is down (palm rejection).
  */
+/** Pen touching down with its side (barrel) button held, or its eraser end: erase for that stroke, as in Samsung Notes. */
+export const isPenEraser = (e: PointerLike) => e.pointerType === "pen" && ((e.buttons & 2) !== 0 || (e.buttons & 32) !== 0);
+
 export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {}) {
   const touchDraws = opts.touchDraws ?? (() => false);
   let toolPointer: number | null = null;
@@ -52,6 +55,8 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
   let tapStart = 0;
   let panned = false;
   let lastToolUp = -Infinity;
+  let erasing = false;
+  let lastEraseUp = -Infinity;
 
   const dist = (a: Touch, b: Touch) => Math.hypot(a.x - b.x, a.y - b.y);
   const center = (a: Touch, b: Touch) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -94,6 +99,7 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
     if (toolPointer !== null) return;
     toolPointer = e.pointerId;
     toolIsTouch = false;
+    erasing = isPenEraser(e);
     if (h.onToolDown(e) === "pan") { toolPointer = null; panPointers.set(e.pointerId, { x: e.x, y: e.y }); }
   }
 
@@ -153,6 +159,8 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
       if (e.pointerType === "pen") penDown = false;
       lastToolUp = Date.now();
       h.onToolUp(e);
+      if (erasing) lastEraseUp = e.timeStamp;
+      erasing = false;
     }
   }
 
@@ -164,11 +172,17 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
       toolIsTouch = false;
       penDown = false;
       h.onToolUp(e);
+      erasing = false;
     }
   }
 
   /** Drawing/tool use in progress, or just ended: long-press menus should not open then. */
   const busy = () => toolPointer !== null || Date.now() - lastToolUp < 300;
 
-  return { down, move, up, cancel, busy, setSpaceHeld: (v: boolean) => { spaceHeld = v; } };
+  /** The current stroke is a side-button / eraser-end stroke. */
+  const isErasing = () => erasing;
+  /** Windows turns a barrel-button press into a right-click just after; don't open the menu for it. */
+  const recentlyErased = (now: number) => now - lastEraseUp < 1000;
+
+  return { down, move, up, cancel, busy, erasing: isErasing, recentlyErased, setSpaceHeld: (v: boolean) => { spaceHeld = v; } };
 }

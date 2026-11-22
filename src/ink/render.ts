@@ -22,7 +22,7 @@ function toPath(pts: number[][]): string {
 export function strokePath(s: Stroke, last = true): string {
   const outline = s.highlighter
     ? getStroke(s.points, { size: s.size, thinning: 0, smoothing: 0.5, streamline: 0.5, simulatePressure: false, last,
-        start: { cap: false }, end: { cap: false } })
+        start: { cap: true }, end: { cap: true } }) // rounded ends, like a real marker
     : s.snapped
       ? getStroke(s.points, { size: s.size, thinning: 0, smoothing: 0.1, streamline: 0, simulatePressure: false, last })
     : s.nib === "fine"

@@ -13,7 +13,7 @@ import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
 import { stackOrder } from "./stack";
 import { isTyping } from "@/input/typing";
-import { fingersDraw, markPenSeen, toolHandler, toolStore, type ToolContext } from "./tools";
+import { fingersUseTool, markPenSeen, toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
 import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
@@ -103,8 +103,9 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       toWorld: (e) => screenToWorld(camRef.current, e),
       setPreview: (n) => setPreview(n as ReactNode),
     });
-    const current = () => toolHandler(toolStore.getState().tool);
-    return createPointerRouter({
+    // a stroke made with the pen's side button held (or its eraser end) erases, whatever tool is picked
+    const current = () => toolHandler(r.erasing() ? "eraser" : toolStore.getState().tool);
+    const r = createPointerRouter({
       onToolDown: (e) => current()?.down(ctx(), e),
       onToolCancel: (e) => current()?.cancel?.(ctx(), e),
       onPenSeen: () => markPenSeen(),
@@ -113,7 +114,8 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
       onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
       onTwoFingerTap: () => undo(),
-    }, { touchDraws: fingersDraw });
+    }, { touchDraws: fingersUseTool });
+    return r;
   }, [tabId, moveCamera]);
 
   // Native listeners: pointer events with coalesced points, non-passive wheel.
@@ -169,7 +171,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       e.preventDefault();
       // a resting palm or a pen press-and-hold while writing must not open the menu
-      if (router.busy()) return;
+      if (router.busy() || router.recentlyErased(e.timeStamp)) return;
       // a right-button drag pans; only a right click without moving opens the menu
       if (rightStart && Math.hypot(e.clientX - rightStart.x, e.clientY - rightStart.y) > 4) { rightStart = null; return; }
       rightStart = null;

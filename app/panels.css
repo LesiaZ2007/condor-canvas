@@ -261,7 +261,10 @@ html, body { overscroll-behavior: none; }
 .pb-reader__grip:hover::after { background: var(--pb-accent); }
 .pb-reader__hint { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; margin: 0; padding: 7px 14px; font-size: 12px; color: var(--pb-muted); background: color-mix(in srgb, var(--pb-card) 92%, transparent); border-top: 1px solid var(--pb-line); }
 .pb-reader__hint button { border: 0; background: none; padding: 0; font: inherit; color: var(--pb-accent); text-decoration: underline; cursor: pointer; }
-.pb-reader__body iframe:not([srcdoc]) { bottom: 31px; height: auto; }
+.pb-reader__body:has(.pb-reader__hint) { display: flex; flex-direction: column; }
+.pb-reader__body iframe:not([srcdoc]) { position: relative; inset: auto; flex: 1; min-height: 0; height: auto; }
+.pb-reader__body:has(.pb-reader__hint) .pb-reader__hint { position: static; order: 2; flex: none; }
+@media (min-width: 761px) and (max-width: 1100px) { .pb-reader { width: min(680px, 72vw); } }
 @media (max-width: 760px) { .pb-reader { width: 100% !important; } .pb-reader__grip { display: none; } }
 
 /* ---------- Export ---------- */
