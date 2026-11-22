@@ -1,0 +1,166 @@
+"use client";
+import { useEffect } from "react";
+import { createStore } from "zustand/vanilla";
+import { useStore } from "zustand";
+import type { InkChunk, Item, Rect, Vec } from "@/model/types";
+import { newId } from "@/model/ids";
+import { apply, boardStore, itemsForTab, sealHistory, useBoardStore } from "@/store/boardStore";
+import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
+import { strokeBounds } from "@/ink/chunker";
+import { eraseAt, strokeHit } from "@/ink/eraser";
+import {
+  deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
+} from "./selection";
+
+type SelState = { sel: Selection; lasso: Vec[] | null };
+export const selStore = createStore<SelState>(() => ({ sel: emptySelection(), lasso: null }));
+export const clearSelection = () => selStore.setState({ sel: emptySelection(), lasso: null });
+export const isEmpty = (s: Selection) => s.itemIds.length === 0 && s.strokeRefs.length === 0;
+
+export function selectionBounds(sel: Selection, items: Record<string, Item>): Rect | null {
+  const rs: Rect[] = [];
+  for (const id of sel.itemIds) { const it = items[id]; if (it) rs.push(it); }
+  for (const r of sel.strokeRefs) {
+    const c = items[r.chunkId] as InkChunk | undefined;
+    const s = c?.strokes.find((x) => x.id === r.strokeId);
+    if (s) rs.push(strokeBounds(s));
+  }
+  if (!rs.length) return null;
+  const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y));
+  return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
+}
+
+function hitTest(tabId: string, p: Vec, tol: number): Selection | null {
+  const items = itemsForTab(tabId);
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind === "ink") {
+      const s = [...it.strokes].reverse().find((st) => strokeHit(st, p, tol));
+      if (s) return { itemIds: [], strokeRefs: [{ chunkId: it.id, strokeId: s.id }] };
+    } else if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) {
+      return { itemIds: [it.id], strokeRefs: [] };
+    }
+  }
+  return null;
+}
+
+const HANDLES: Handle[] = ["nw", "ne", "sw", "se"];
+const corner = (r: Rect, h: Handle): Vec => ({ x: h.includes("w") ? r.x : r.x + r.w, y: h.includes("n") ? r.y : r.y + r.h });
+const resizable = (sel: Selection) =>
+  sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? boardStore.getState().items[sel.itemIds[0]] : undefined;
+
+let mode: "move" | "resize" | "lasso" | null = null;
+let last: Vec = { x: 0, y: 0 };
+let handle: Handle = "se";
+let dragKey = "";
+let moved = false;
+
+registerTool("select", {
+  down(ctx: ToolContext, e) {
+    const p = ctx.toWorld(e);
+    const tol = 8 / ctx.camera.zoom;
+    const { sel } = selStore.getState();
+    const items = boardStore.getState().items;
+    last = p; dragKey = newId(); moved = false;
+    const one = resizable(sel);
+    if (one) {
+      const h = HANDLES.find((hd) => { const c = corner(one, hd); return Math.hypot(c.x - p.x, c.y - p.y) <= tol * 1.6; });
+      if (h) { mode = "resize"; handle = h; return; }
+    }
+    const b = selectionBounds(sel, items);
+    if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { mode = "move"; return; }
+    const hit = hitTest(ctx.tabId, p, tol);
+    if (hit) { selStore.setState({ sel: hit }); mode = "move"; return; }
+    selStore.setState({ sel: emptySelection(), lasso: [p] });
+    mode = "lasso";
+  },
+  move(ctx, e) {
+    const p = ctx.toWorld(e);
+    const st = selStore.getState();
+    if (mode === "lasso" && st.lasso) { selStore.setState({ lasso: [...st.lasso, p] }); return; }
+    if (mode === "move") {
+      const dx = p.x - last.x, dy = p.y - last.y;
+      if (!dx && !dy) return;
+      const ops = moveSelection(st.sel, dx, dy, boardStore.getState().items);
+      apply(ops, { mergeKey: dragKey });
+      selStore.setState({ sel: remapRefs(st.sel, ops) });
+      last = p; moved = true;
+      return;
+    }
+    if (mode === "resize") {
+      const it = resizable(st.sel);
+      if (!it) return;
+      apply([{ t: "put", item: resizeItem(it, handle, p, it.kind === "image") }], { mergeKey: dragKey });
+      moved = true;
+    }
+  },
+  up(ctx) {
+    const st = selStore.getState();
+    if (mode === "lasso" && st.lasso) {
+      const sel = st.lasso.length > 2 ? lassoHit(itemsForTab(ctx.tabId), st.lasso) : emptySelection();
+      selStore.setState({ sel, lasso: null });
+    }
+    if (moved) sealHistory();
+    mode = null;
+  },
+});
+
+let eraseKey = "";
+const eraseHere = (ctx: ToolContext, p: Vec) => {
+  const chunks = itemsForTab(ctx.tabId).filter((i): i is InkChunk => i.kind === "ink");
+  apply(eraseAt(chunks, p, 10 / ctx.camera.zoom), { mergeKey: eraseKey });
+};
+registerTool("eraser", {
+  down(ctx, e) { eraseKey = newId(); eraseHere(ctx, ctx.toWorld(e)); },
+  move(ctx, e) { eraseHere(ctx, ctx.toWorld(e)); },
+  up() { sealHistory(); },
+});
+
+/** Selection outline, handles and lasso, in world space. */
+export function SelectionOverlay({ tabId, zoom }: { tabId: string; zoom: number }) {
+  const { sel, lasso } = useStore(selStore);
+  const items = useBoardStore((s) => s.items);
+  const tool = useStore(toolStore, (s) => s.tool);
+
+  useEffect(() => { clearSelection(); }, [tabId]);
+  useEffect(() => { if (tool !== "select") clearSelection(); }, [tool]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']")) return;
+      const s = selStore.getState().sel;
+      if ((e.key === "Delete" || e.key === "Backspace") && !isEmpty(s)) {
+        e.preventDefault();
+        apply(deleteSelection(s, boardStore.getState().items));
+        clearSelection();
+      }
+      if (e.key === "Escape") clearSelection();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const b = selectionBounds(sel, items);
+  const one = b && sel.itemIds.length === 1 && sel.strokeRefs.length === 0;
+  const pad = 4 / zoom;
+  const hs = 10 / zoom;
+  return (
+    <>
+      {b && (
+        <div className="pb-sel" style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: 1.5 / zoom }}>
+          {one && HANDLES.map((h) => (
+            <span key={h} className="pb-sel__handle" style={{
+              width: hs, height: hs, borderWidth: 1.5 / zoom,
+              left: h.includes("w") ? -hs / 2 : undefined, right: h.includes("e") ? -hs / 2 : undefined,
+              top: h.includes("n") ? -hs / 2 : undefined, bottom: h.includes("s") ? -hs / 2 : undefined,
+            }} />
+          ))}
+        </div>
+      )}
+      {lasso && lasso.length > 1 && (
+        <svg className="pb-lasso" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
+          <polygon points={lasso.map((p) => `${p.x},${p.y}`).join(" ")} strokeWidth={1.5 / zoom} strokeDasharray={`${5 / zoom} ${4 / zoom}`} />
+        </svg>
+      )}
+    </>
+  );
+}
