@@ -292,3 +292,9 @@ html, body { overscroll-behavior: none; }
   .pb-search__kind { order: 2; }
   .pb-search__where { order: 3; max-width: none; }
 }
+
+/* ---------- Backup ---------- */
+.pb-sheet--restore { color: var(--pb-muted); }
+.pb-export__backup { border: 0; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+  color: var(--pb-ink); background: color-mix(in srgb, var(--pb-ink) 5%, transparent); }
+.pb-export__backup:hover { background: color-mix(in srgb, var(--pb-accent) 11%, transparent); color: var(--pb-accent); }

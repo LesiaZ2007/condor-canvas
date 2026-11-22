@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { restoreBackup } from "@/persist/backupFile";
+import { BackupError } from "@/persist/backup";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBoard, useBoardStore } from "@/store/boardStore";
 import { initApp } from "@/persist/bootstrap";
@@ -16,6 +18,14 @@ export function BoardList() {
 
   const list = Object.values(boards).sort((a, b) => b.updatedAt - a.updatedAt);
   const make = () => { const b = createBoard("Untitled board"); router.push(`/b/${b.id}`); };
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    setRestoreMsg("Opening backup…");
+    try { const id = await restoreBackup(file); setRestoreMsg(null); router.push(`/b/${id}`); }
+    catch (e) { setRestoreMsg(e instanceof BackupError ? e.message : "Couldn’t open that backup."); }
+  };
 
   return (
     <ThemeProvider themeId="studio" className="pb-home">
@@ -26,12 +36,20 @@ export function BoardList() {
       {ready && list.length === 0 && (
         <p className="pb-home__empty">Start a board for the project you’re collecting things for.</p>
       )}
+      {restoreMsg && <p className="pb-home__empty" role="status">{restoreMsg}</p>}
       <ul className="pb-sheets">
         <li>
           <button className="pb-sheet pb-sheet--new" onClick={make}>
             <IconPlus />
             <span>New board</span>
           </button>
+        </li>
+        <li>
+          <button className="pb-sheet pb-sheet--new pb-sheet--restore" onClick={() => fileRef.current?.click()}>
+            <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13V4M6.5 7.5 10 4l3.5 3.5" /><path d="M4 13.5V16h12v-2.5" /></svg>
+            <span>Open a backup</span>
+          </button>
+          <input ref={fileRef} type="file" accept=".puffin,application/json" hidden onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} />
         </li>
         {list.map((b) => (
           <li key={b.id}>

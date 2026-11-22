@@ -8,6 +8,7 @@ import { boundsOf, EXPORT_PAD } from "@/items/exportPlan";
 import { currentViewRect } from "@/canvas/view";
 import { selStore, selectionBounds, isEmpty } from "@/select/selectTool";
 import { exportRect, type ExportFormat } from "./exporter";
+import { downloadBackup } from "@/persist/backupFile";
 
 type Source = { key: string; label: string; rect: () => Rect | null };
 
@@ -83,6 +84,11 @@ export function ExportMenu({ boardId }: { boardId: string }) {
             {format === "print" ? "Print" : format === "pdf" ? "Save PDF" : "Save picture"}
           </button>
           {busy && <p className="pb-export__msg" role="status">{busy}</p>}
+          <span className="pb-section__title">Backup</span>
+          <button className="pb-export__backup" onClick={() => { setBusy("Saving backup…"); downloadBackup(boardId).then(() => setBusy(null), () => setBusy("Couldn’t save the backup.")); }}>
+            Download a backup of this board
+          </button>
+          <p className="pb-export__msg">One file with every tab and picture. Open it from the home page to restore.</p>
         </div>
       )}
     </div>
