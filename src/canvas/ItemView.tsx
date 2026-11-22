@@ -21,14 +21,19 @@ function body(item: Item): ReactNode {
   }
 }
 
+const turn = (item: Item, hand: boolean) => {
+  const r = (item.rot || 0) + (hand && item.kind === "image" ? tiltFor(item.id, 1.6) : 0);
+  return r ? `${r}deg` : undefined;
+};
+
 /** Positions an item in world space and renders its kind. */
-export const ItemView = memo(function ItemView({ item, hand = true }: { item: Item; zoom: number; hand?: boolean }) {
+export const ItemView = memo(function ItemView({ item, hand = true }: { item: Item; hand?: boolean }) {
   if (item.kind === "arrow") {
     return <div className="pb-item pb-item--arrow" data-item-id={item.id} style={{ left: 0, top: 0, zIndex: item.z }}><ArrowView item={item} hand={hand} /></div>;
   }
   return (
     <div className={`pb-item pb-item--${item.kind}`} data-item-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: `${(item.rot || 0) + (hand && item.kind === "image" ? tiltFor(item.id, 1.6) : 0)}deg` }}>
+      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: turn(item, hand) }}>
       {body(item)}
     </div>
   );

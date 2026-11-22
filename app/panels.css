@@ -1,5 +1,23 @@
+/* ---------- Only real text fields act like text fields ----------
+   Everything else is UI: no text selection, no I-beam, no (blinking) caret when clicked. */
+.pb-theme, .pb-theme * { -webkit-user-select: none; user-select: none; caret-color: transparent; cursor: default; -webkit-touch-callout: none; }
+.pb-theme button, .pb-theme a, .pb-theme [role="tab"], .pb-theme [role="radio"], .pb-theme label, .pb-theme summary { cursor: pointer; }
+.pb-theme input:not([type="range"]):not([type="checkbox"]):not([type="color"]), .pb-theme textarea,
+.pb-theme [contenteditable="true"], .pb-theme [contenteditable="plaintext-only"],
+.pb-theme [contenteditable="true"] *, .pb-theme [contenteditable="plaintext-only"] * {
+  -webkit-user-select: text; user-select: text; caret-color: auto; cursor: text;
+}
+.pb-theme input[type="range"] { cursor: pointer; }
+.pb-table { cursor: crosshair; }
+.pb-table[data-tool="select"] { cursor: default; }
+.pb-picker__sv { cursor: crosshair !important; }
+
+/* room above the scrolling tab strip so focus rings aren't clipped */
+.pb-tabs { padding-top: 4px; margin-top: -4px; }
+.pb-tab:focus-visible, .pb-tabs__add:focus-visible, .pb-tab__close:focus-visible { outline-offset: -2px; }
+
 /* ---------- Labels on images ---------- */
-.pb-label { position: absolute; left: 50%; transform: translateX(-50%); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; color: var(--pb-ink); text-align: center; pointer-events: none; }
+.pb-label { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: max(100%, 260px); white-space: normal; overflow-wrap: anywhere; line-height: 1.2; color: var(--pb-ink); text-align: center; pointer-events: none; }
 .pb-label--below { top: 100%; margin-top: 8px; }
 .pb-label--above { bottom: 100%; margin-bottom: 8px; }
 .pb-label--tag { top: 10px; left: 10px; transform: none; max-width: calc(100% - 20px); background: var(--pb-card); padding: 3px 8px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
@@ -81,3 +99,4 @@ input.pb-labelfield:focus { outline: none; border-color: var(--pb-accent); }
 .pb-thick__preview span { width: 100%; }
 .pb-thick .pb-mini { margin-left: 2px; }
 .pb-switch { width: 100%; }
+.pb-table[data-tool="text"] { cursor: text; }

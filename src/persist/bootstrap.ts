@@ -2,6 +2,7 @@
 import { boardStore, deleteTab, hydrate } from "@/store/boardStore";
 import { openDb, loadAll, loadTabItems, type DbHandle } from "./db";
 import { replayJournal, startAutosave } from "./autosave";
+import { warmPaths } from "@/ink/pathCache";
 
 let ready: Promise<void> | null = null;
 let db: DbHandle | null = null;
@@ -33,6 +34,7 @@ export async function ensureTabLoaded(tabId: string): Promise<void> {
   if (loadedTabs.has(tabId) || !db) { loadedTabs.add(tabId); return; }
   const items = await loadTabItems(db, tabId);
   hydrate({ items: { ...Object.fromEntries(items.map((i) => [i.id, i])), ...boardStore.getState().items } });
+  warmPaths(items);
   loadedTabs.add(tabId);
 }
 

@@ -27,15 +27,36 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const tab = useBoardStore((s) => s.tabs[tabId]);
   const itemsMap = useBoardStore((s) => s.items);
   const draft = useStore(editStore, (s) => s.draft);
+  const activeTool = useStore(toolStore, (s) => s.tool);
   const [camera, setCamera] = useState<Camera>(() => tab?.camera ?? { x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 1200, h: 800 });
   const [preview, setPreview] = useState<ReactNode>(null);
   const el = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  // The live camera lives in a ref and is painted straight onto the DOM every frame;
+  // React state follows ~8 times a second, only to update which items are drawn.
   const camRef = useRef(camera);
-  camRef.current = camera;
+  const raf = useRef(0);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const paint = useCallback(() => {
+    raf.current = 0;
+    const c = camRef.current, node = el.current, w = world.current;
+    if (!node || !w) return;
+    w.style.transform = `translate(${-c.x * c.zoom}px, ${-c.y * c.zoom}px) scale(${c.zoom})`;
+    const g = 22 * c.zoom;
+    node.style.backgroundSize = node.dataset.grid === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`;
+    node.style.backgroundPosition = `${-c.x * c.zoom}px ${-c.y * c.zoom}px`;
+    node.style.setProperty("--pb-grid-opacity", c.zoom < 0.35 ? "0" : "1");
+  }, []);
+  const moveCamera = useCallback((fn: (c: Camera) => Camera) => {
+    camRef.current = fn(camRef.current);
+    if (!raf.current) raf.current = requestAnimationFrame(paint);
+    if (!syncTimer.current) syncTimer.current = setTimeout(() => { syncTimer.current = null; setCamera(camRef.current); }, 120);
+  }, [paint]);
+  useEffect(() => () => { cancelAnimationFrame(raf.current); if (syncTimer.current) clearTimeout(syncTimer.current); }, []);
 
   // Switch tabs: take that tab's saved camera.
-  useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) setCamera(c); }, [tabId]);
+  useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) { camRef.current = c; setCamera(c); } }, [tabId]);
 
   // Save camera to the tab, debounced, not undoable; flushed when the canvas goes away.
   const saveCamera = useRef(() => {});
@@ -71,17 +92,18 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       onToolDown: (e) => current()?.down(ctx(), e),
       onToolMove: (e) => current()?.move(ctx(), e),
       onToolUp: (e) => current()?.up(ctx(), e),
-      onPan: (dx, dy) => setCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
-      onPinch: (center, f) => setCamera((c) => zoomAt(c, center, f)),
+      onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
+      onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
       onTwoFingerTap: () => undo(),
     });
-  }, [tabId]);
+  }, [tabId, moveCamera]);
 
   // Native listeners: pointer events with coalesced points, non-passive wheel.
   useEffect(() => {
     const node = el.current;
     if (!node) return;
     const rect = () => node.getBoundingClientRect();
+    let rightStart: { x: number; y: number } | null = null;
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       // We manage focus ourselves: end any open note edit, and stop the browser moving focus
@@ -91,6 +113,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       if (active && node.contains(active) && active.isContentEditable) { markTapEndedEdit(); active.blur(); }
       e.preventDefault();
       try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
+      rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
       router.down(toLike(e, rect()));
     };
     const onMove = (e: PointerEvent) => {
@@ -107,8 +130,8 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       const r = rect();
       const p = { x: e.clientX - r.left, y: e.clientY - r.top };
       const a = wheelAction(e);
-      if ("pan" in a) setCamera((c) => ({ ...c, x: c.x + a.pan.dx / c.zoom, y: c.y + a.pan.dy / c.zoom }));
-      else setCamera((c) => zoomAt(c, p, a.zoom));
+      if ("pan" in a) moveCamera((c) => ({ ...c, x: c.x + a.pan.dx / c.zoom, y: c.y + a.pan.dy / c.zoom }));
+      else moveCamera((c) => zoomAt(c, p, a.zoom));
     };
     node.addEventListener("pointerdown", onDown);
     node.addEventListener("pointermove", onMove);
@@ -121,6 +144,9 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     const onMenu = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       e.preventDefault();
+      // a right-button drag pans; only a right click without moving opens the menu
+      if (rightStart && Math.hypot(e.clientX - rightStart.x, e.clientY - rightStart.y) > 4) { rightStart = null; return; }
+      rightStart = null;
       const r = rect();
       const at = screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top });
       const hit = hitTest(tabId, at, 8 / camRef.current.zoom);
@@ -175,21 +201,23 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
   // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
   const view = viewportWorldRect(camera, size.w, size.h);
-  const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view));
+  // generous margin: React only re-culls every ~120 ms while the view moves
+  const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
   const shown = items.filter((i) => i.kind === "arrow" || inView.has(i));
-  const g = 22 * camera.zoom;
-  const gridOpacity = camera.zoom < 0.35 ? 0 : 1;
+  const live = camRef.current;
+  const g = 22 * live.zoom;
+  const gridOpacity = live.zoom < 0.35 ? 0 : 1;
 
   return (
-    <div ref={el} className="pb-table" data-grid={gridStyle}
+    <div ref={el} className="pb-table" data-grid={gridStyle} data-tool={activeTool}
       style={{
         backgroundSize: gridStyle === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`,
-        backgroundPosition: `${-camera.x * camera.zoom}px ${-camera.y * camera.zoom}px`,
+        backgroundPosition: `${-live.x * live.zoom}px ${-live.y * live.zoom}px`,
         ["--pb-grid-opacity" as string]: gridOpacity,
       }}>
-      <div className="pb-world" style={{ transform: `translate(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px) scale(${camera.zoom})` }}>
-        {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} hand={hand} />)}
-        {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} zoom={camera.zoom} />}
+      <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})` }}>
+        {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} />)}
+        {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
         {preview}

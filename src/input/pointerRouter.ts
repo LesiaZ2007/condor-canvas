@@ -49,7 +49,7 @@ export function createPointerRouter(h: RouterHandlers) {
       tapCandidate = touches.size === 2 && !panned;
       return;
     }
-    if (e.pointerType === "mouse" && (spaceHeld || (e.buttons & 4) !== 0)) {
+    if (e.pointerType === "mouse" && (spaceHeld || (e.buttons & 4) !== 0 || (e.buttons & 2) !== 0)) {
       panPointers.set(e.pointerId, { x: e.x, y: e.y });
       return;
     }

@@ -70,6 +70,14 @@ describe("pointerRouter", () => {
     expect(h.onToolDown).not.toHaveBeenCalled();
   });
 
+  it("right mouse drag pans instead of using the tool", () => {
+    const { h, r } = setup();
+    r.down(ev({ pointerId: 9, pointerType: "mouse", buttons: 2, x: 0, y: 0 }));
+    r.move(ev({ pointerId: 9, pointerType: "mouse", buttons: 2, x: -6, y: 9 }));
+    expect(h.onPan).toHaveBeenCalledWith(-6, 9);
+    expect(h.onToolDown).not.toHaveBeenCalled();
+  });
+
   it("left mouse uses the tool, and pans while space is held", () => {
     const { h, r } = setup();
     r.down(ev({ pointerId: 9, pointerType: "mouse", buttons: 1 }));
