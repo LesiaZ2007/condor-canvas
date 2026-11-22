@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ingest } from "@/input/usePaste";
+import { viewCenter } from "@/canvas/view";
 import { useRouter } from "next/navigation";
 import { boardStore, setActiveTab, useBoardStore } from "@/store/boardStore";
 import { ensureTabLoaded, initApp } from "@/persist/bootstrap";
@@ -12,6 +14,7 @@ import { Toolbar } from "./Toolbar";
 export function BoardView({ boardId }: { boardId: string }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const board = useBoardStore((s) => s.boards[boardId]);
   const activeTabId = useBoardStore((s) => s.activeTabId);
 
@@ -40,8 +43,14 @@ export function BoardView({ boardId }: { boardId: string }) {
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
         <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle}
-          overlay={<Toolbar />} />
+          overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
       )}
+      <input ref={fileInput} type="file" accept="image/*" multiple hidden
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (files.length && activeTabId) void ingest(activeTabId, { files, text: "", html: "" }, viewCenter());
+        }} />
     </ThemeProvider>
   );
 }

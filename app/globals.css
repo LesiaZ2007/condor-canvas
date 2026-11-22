@@ -79,6 +79,26 @@ button { font: inherit; color: inherit; }
 }
 .pb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .pb-item { position: absolute; }
+[data-theme="clean"] .pb-item, [data-theme="dusk"] .pb-item { rotate: none !important; }
+
+/* Photos: printed with a white border */
+.pb-photo { position: relative; width: 100%; height: 100%; background: #fff; padding: 6px; box-shadow: var(--pb-shadow); border-radius: 2px; }
+[data-theme="clean"] .pb-photo { padding: 0; border-radius: var(--pb-radius); overflow: hidden; }
+[data-theme="dusk"] .pb-photo { padding: 0; border-radius: var(--pb-radius); overflow: hidden; }
+.pb-photo img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.pb-photo__wait { width: 100%; height: 100%; background: color-mix(in srgb, var(--pb-dot) 50%, #fff); }
+.pb-tape { position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; margin-left: -35px; rotate: -4deg; background: rgba(255,255,255,.6); box-shadow: 0 1px 2px rgba(0,0,0,.08); backdrop-filter: blur(1px); }
+[data-theme="clean"] .pb-tape, [data-theme="dusk"] .pb-tape { display: none; }
+
+/* Links: an index card for a web page */
+.pb-link { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; padding: 14px; background: var(--pb-card); border-radius: var(--pb-radius); box-shadow: var(--pb-shadow); }
+.pb-link__mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; background: color-mix(in srgb, var(--pb-accent) 10%, var(--pb-card)); color: var(--pb-accent); font-family: var(--font-serif); font-size: 20px; }
+.pb-link__text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+.pb-link__site { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-link__path { font-size: 12.5px; color: var(--pb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-link__open { flex: none; align-self: flex-start; font-size: 12px; font-weight: 500; color: var(--pb-accent); text-decoration: none; padding: 4px 8px; border-radius: 6px; }
+.pb-link__open:hover { background: color-mix(in srgb, var(--pb-accent) 9%, transparent); }
+
 .pb-hl { opacity: .5; mix-blend-mode: multiply; }
 [data-theme="dusk"] .pb-hl { mix-blend-mode: screen; opacity: .35; }
 

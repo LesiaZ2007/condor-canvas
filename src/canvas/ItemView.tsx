@@ -2,10 +2,14 @@
 import { memo, type ReactNode } from "react";
 import type { Item } from "@/model/types";
 import { InkView } from "@/ink/InkView";
+import { ImageCard } from "@/items/ImageCard";
+import { LinkCard } from "@/items/LinkCard";
 
 function body(item: Item): ReactNode {
   switch (item.kind) {
     case "ink": return <InkView chunk={item} />;
+    case "image": return <ImageCard item={item} />;
+    case "link": return <LinkCard item={item} />;
     default: return null;
   }
 }

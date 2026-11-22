@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { setPointerWorld, setViewCenter } from "./view";
+import { usePasteAndDrop } from "@/input/usePaste";
 import type { Camera, Item } from "@/model/types";
 import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
 import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
@@ -83,6 +85,7 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
     };
     const onMove = (e: PointerEvent) => {
       const r = rect();
+      setPointerWorld(screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top }));
       const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
       if (evs.length > 1) for (const c of evs) router.move(toLike(c, r));
       else router.move(toLike(e, r));
@@ -102,7 +105,10 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
     node.addEventListener("pointerup", onUp);
     node.addEventListener("pointercancel", onCancel);
     node.addEventListener("wheel", onWheel, { passive: false });
+    const onLeave = () => setPointerWorld(null);
+    node.addEventListener("pointerleave", onLeave);
     return () => {
+      node.removeEventListener("pointerleave", onLeave);
       node.removeEventListener("pointerdown", onDown);
       node.removeEventListener("pointermove", onMove);
       node.removeEventListener("pointerup", onUp);
@@ -132,6 +138,13 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
       window.removeEventListener("blur", blur);
     };
   }, [router]);
+
+  useEffect(() => { setViewCenter(screenToWorld(camera, { x: size.w / 2, y: size.h / 2 })); }, [camera, size]);
+  const clientToWorld = useCallback((cx: number, cy: number) => {
+    const r = el.current!.getBoundingClientRect();
+    return screenToWorld(camRef.current, { x: cx - r.left, y: cy - r.top });
+  }, []);
+  usePasteAndDrop(tabId, el, clientToWorld);
 
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
   const shown = visibleItems(items, viewportWorldRect(camera, size.w, size.h));

@@ -44,7 +44,10 @@ export type ShapeItem = ItemBase & {
 export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint; stroke: string };
 export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
 
-export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk;
+/** Phase 1: url only. Phase 2 fills title/description/snapshot. */
+export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string };
+
+export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem;
 export type ItemKind = Item["kind"];
 
 export type Board = {
