@@ -77,9 +77,13 @@ export type Board = {
   themeId: ThemeId;
   tabOrder: string[];
   grid?: "dots" | "lines" | "none";
+  /** things shared or captured, waiting to be placed on a tab */
+  inbox?: InboxEntry[];
   tilt?: boolean;
   createdAt: number;
   updatedAt: number;
 };
+
+export type InboxEntry = { id: string; kind: "link" | "text" | "image"; url?: string; title?: string; note?: string; text?: string; blobKey?: string; at: number };
 
 export type Tab = { id: string; boardId: string; name: string; camera: Camera };
