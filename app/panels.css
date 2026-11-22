@@ -223,3 +223,22 @@ html, body { overscroll-behavior: none; }
 .pb-areas-menu button { justify-content: flex-start; gap: 10px; }
 .pb-areas-menu__dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .pb-areas-menu__empty { margin: 0; padding: 10px 12px; max-width: 260px; font-size: 13px; color: var(--pb-muted); line-height: 1.4; }
+
+/* ---------- Inbox ---------- */
+.pb-display + .pb-display { margin-left: 0; }
+.pb-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pb-accent); color: var(--pb-card); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.pb-inbox { width: min(360px, calc(100vw - 24px)); }
+.pb-inbox__empty { margin: 0; font-size: 13.5px; color: var(--pb-muted); line-height: 1.45; }
+.pb-inbox__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto; }
+.pb-inbox__list li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 9px; }
+.pb-inbox__list li:hover { background: color-mix(in srgb, var(--pb-ink) 4%, transparent); }
+.pb-inbox__kind { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 7px; background: color-mix(in srgb, var(--pb-accent) 10%, var(--pb-card)); color: var(--pb-accent); font-size: 14px; }
+.pb-inbox__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pb-inbox__text strong { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-inbox__text small { font-size: 12px; color: var(--pb-muted); }
+.pb-inbox__x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: var(--pb-muted); font-size: 16px; cursor: pointer; }
+.pb-inbox__x:hover { background: color-mix(in srgb, var(--pb-ink) 7%, transparent); color: var(--pb-ink); }
+.pb-inbox__all { border: 0; border-radius: 10px; padding: 9px 12px; background: var(--pb-accent); color: var(--pb-card); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.pb-inbox__bm { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--pb-line); }
+.pb-inbox__bm p { margin: 0; font-size: 12.5px; color: var(--pb-muted); line-height: 1.4; }
+.pb-inbox__bmlink { align-self: flex-start; padding: 6px 12px; border-radius: 8px; border: 1.5px dashed var(--pb-accent); color: var(--pb-accent); font-size: 13px; font-weight: 500; text-decoration: none; cursor: grab; }
