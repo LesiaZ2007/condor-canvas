@@ -341,3 +341,25 @@ button.pb-measures__tag { pointer-events: auto; cursor: pointer; }
 .pb-crop__hint { min-height: 2.8em; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; max-width: 520px; }
 .pb-measure__actions { min-height: 46px; align-content: flex-start; }
 @media (max-width: 640px) { .pb-measure__actions { min-height: 100px; } }
+
+/* ---------- Sync ---------- */
+.pb-home__head .pb-sync { margin-left: auto; }
+.pb-sync .pb-display__btn { position: relative; }
+.pb-sync__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pb-muted); }
+.pb-sync__dot--ok { background: #3f8f5f; }
+.pb-sync__dot--syncing { background: var(--pb-accent); }
+.pb-sync__dot--offline, .pb-sync__dot--notReady { background: #c58a2a; }
+.pb-sync__dot--error { background: #b4463c; }
+.pb-sync__panel { width: min(340px, calc(100vw - 32px)); }
+.pb-sync__lead, .pb-sync__status { margin: 0; font-size: 14px; line-height: 1.45; color: var(--pb-ink); }
+.pb-sync__join { display: flex; gap: 6px; }
+.pb-sync__join input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--pb-line); border-radius: 9px; font: inherit; font-size: 14px; background: var(--pb-card); color: var(--pb-ink); }
+.pb-sync__join button, .pb-sync__row button { border: 0; border-radius: 9px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  color: var(--pb-ink); background: color-mix(in srgb, var(--pb-ink) 6%, transparent); }
+.pb-sync__join button:not(:disabled):hover, .pb-sync__row button:hover { background: color-mix(in srgb, var(--pb-accent) 12%, transparent); color: var(--pb-accent); }
+.pb-sync__join button:disabled { opacity: .5; cursor: default; }
+.pb-sync__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb-sync__code { display: block; padding: 10px 12px; border-radius: 10px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 14px; letter-spacing: .02em;
+  color: var(--pb-ink); background: color-mix(in srgb, var(--pb-ink) 5%, transparent); user-select: all; word-break: break-all; }
+.pb-sync__off { align-self: flex-start; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; color: #b4463c; cursor: pointer; }
+.pb-sync__row .pb-sync__off { padding: 8px 12px; background: color-mix(in srgb, #b4463c 10%, transparent); }
