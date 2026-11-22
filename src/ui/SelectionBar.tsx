@@ -1,4 +1,6 @@
 "use client";
+import { requestFit } from "@/canvas/view";
+import { openCrop } from "./CropDialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { FrameItem, ImageItem, InkChunk, LinkItem, ShapeItem, TextItem } from "@/model/types";
@@ -195,6 +197,8 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const left = cameraX + leftOnScreen * inv;
   const insideY = cameraY + insideTop * inv;
   const current = sections.find((s) => s.key === open);
+  const one = !editingText && sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? items[sel.itemIds[0]] : undefined;
+  const photo = one?.kind === "image" ? one : null;
   return (
     <div className={`pb-selbar ${above && !inside ? "pb-selbar--above" : "pb-selbar--below"}`} data-no-canvas
       onPointerDown={(e) => { e.stopPropagation(); if ((e.target as Element).closest("button")) e.preventDefault(); /* buttons keep the note focused */ }}
@@ -207,6 +211,10 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
         {sections.map((s) => (
           <button key={s.key} aria-expanded={open === s.key} onClick={() => setOpen(open === s.key ? null : s.key)}>{s.label}</button>
         ))}
+        {photo && <button onClick={() => openCrop(photo.id)}>Crop detail</button>}
+        {photo?.sourceId && items[photo.sourceId] && (
+          <button onClick={() => { const p = items[photo.sourceId!]; const pad = 60; requestFit({ x: p.x - pad, y: p.y - pad, w: p.w + pad * 2, h: p.h + pad * 2 }); selStore.setState({ sel: { itemIds: [p.id], strokeRefs: [] }, panel: null }); }}>Full photo</button>
+        )}
         <button className="pb-selbar__danger" aria-label="Delete selection"
           onClick={() => { apply(deleteSelection(selStore.getState().sel, boardStore.getState().items)); selStore.setState({ sel: { itemIds: [], strokeRefs: [] }, panel: null }); }}>Delete</button>
       </div>
