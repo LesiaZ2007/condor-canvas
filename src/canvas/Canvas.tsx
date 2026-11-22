@@ -11,6 +11,7 @@ import { createPointerRouter, createStylusFix, type PointerLike } from "@/input/
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
+import { gridSize, type GridStyle } from "./grid";
 import { stackOrder } from "./stack";
 import { isTyping } from "@/input/typing";
 import { fingerPicked, fingersDraw, fingerSwitched, markPenSeen, penReturns, toolFor, toolHandler, toolStore, type ToolContext } from "./tools";
@@ -35,7 +36,7 @@ function hitsSelection(tabId: string, at: { x: number; y: number }, tol: number)
     hit.strokeRefs.some((h) => sel.strokeRefs.some((s) => s.strokeId === h.strokeId)));
 }
 
-export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines" | "none"; hand?: boolean; overlay?: ReactNode }) {
+export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: GridStyle; hand?: boolean; overlay?: ReactNode }) {
   const tab = useBoardStore((s) => s.tabs[tabId]);
   const itemsMap = useBoardStore((s) => s.items);
   const draft = useStore(editStore, (s) => s.draft);
@@ -55,8 +56,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     const c = camRef.current, node = el.current, w = world.current;
     if (!node || !w) return;
     w.style.transform = `translate(${-c.x * c.zoom}px, ${-c.y * c.zoom}px) scale(${c.zoom})`;
-    const g = 22 * c.zoom;
-    node.style.backgroundSize = node.dataset.grid === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`;
+    node.style.backgroundSize = gridSize((node.dataset.grid ?? "dots") as GridStyle, c.zoom);
     node.style.backgroundPosition = `${-c.x * c.zoom}px ${-c.y * c.zoom}px`;
     node.style.setProperty("--pb-grid-opacity", c.zoom < 0.35 ? "0" : "1");
     w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
@@ -256,13 +256,12 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const visible = items.filter((i) => i.kind === "arrow" || inView.has(i));
   const shown = [...visible.filter((i) => i.kind === "frame"), ...visible.filter((i) => i.kind !== "frame")];
   const live = camRef.current;
-  const g = 22 * live.zoom;
   const gridOpacity = live.zoom < 0.35 ? 0 : 1;
 
   return (
     <div ref={el} className="pb-table" data-grid={gridStyle} data-tool={activeTool}
       style={{
-        backgroundSize: gridStyle === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`,
+        backgroundSize: gridSize(gridStyle, live.zoom),
         backgroundPosition: `${-live.x * live.zoom}px ${-live.y * live.zoom}px`,
         ["--pb-grid-opacity" as string]: gridOpacity,
       }}>

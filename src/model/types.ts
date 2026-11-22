@@ -83,7 +83,7 @@ export type Board = {
   name: string;
   themeId: ThemeId;
   tabOrder: string[];
-  grid?: "dots" | "lines" | "none";
+  grid?: "dots" | "lines" | "graph" | "ruled" | "none";
   /** things shared or captured, waiting to be placed on a tab */
   inbox?: InboxEntry[];
   tilt?: boolean;

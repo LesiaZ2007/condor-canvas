@@ -21,7 +21,7 @@ export function AreasMenu() {
   const areas = tabId ? areasOf(tabId, items) : [];
   return (
     <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
+      <button className="pb-display__btn" aria-label="Areas" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <path d="M3 7V5a1 1 0 0 1 1-1h3M13 4h3a1 1 0 0 1 1 1v2M17 13v2a1 1 0 0 1-1 1h-3M7 16H4a1 1 0 0 1-1-1v-2" />
         </svg>

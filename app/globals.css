@@ -92,6 +92,20 @@ button { font: inherit; color: inherit; }
     linear-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px);
 }
+/* lined paper: one rule per line of handwriting */
+.pb-table[data-grid="ruled"] {
+  background-image: linear-gradient(transparent calc(100% - 1px), color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) calc(100% - 1px));
+}
+/* graph paper: fine squares, a heavier line every five */
+.pb-table[data-grid="graph"] {
+  --pb-graph-major: color-mix(in srgb, color-mix(in srgb, var(--pb-dot) 72%, var(--pb-ink)) calc(var(--pb-grid-opacity, 1) * 100%), transparent);
+  --pb-graph-minor: color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 60%), transparent);
+  background-image:
+    linear-gradient(var(--pb-graph-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pb-graph-major) 1px, transparent 1px),
+    linear-gradient(var(--pb-graph-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pb-graph-minor) 1px, transparent 1px);
+}
 .pb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .pb-item { position: absolute; }
 
