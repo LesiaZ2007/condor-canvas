@@ -71,6 +71,13 @@ button { font: inherit; color: inherit; }
 .pb-savenotice { font-size: 12px; color: var(--pb-muted); padding: 0 6px 11px; white-space: nowrap; }
 
 .pb-table { position: relative; flex: 1; overflow: hidden; background: var(--pb-bg); touch-action: none; }
-.pb-table[data-grid="dots"] { background-image: radial-gradient(var(--pb-dot) 1px, transparent 1.3px); background-size: 22px 22px; }
+.pb-table[data-grid="dots"] { background-image: radial-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1.3px); }
+.pb-table[data-grid="lines"] {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px);
+}
+.pb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.pb-item { position: absolute; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

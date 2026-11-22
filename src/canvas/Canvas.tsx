@@ -1,0 +1,142 @@
+"use client";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Camera, Item } from "@/model/types";
+import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
+import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
+import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
+import { visibleItems } from "./culling";
+import { toolHandler, toolStore, type ToolContext } from "./tools";
+import { ItemView } from "./ItemView";
+
+const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
+  pointerId: e.pointerId,
+  pointerType: (e.pointerType === "pen" || e.pointerType === "touch" ? e.pointerType : "mouse"),
+  x: e.clientX - rect.left, y: e.clientY - rect.top,
+  pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
+});
+
+export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle: "dots" | "lines"; overlay?: ReactNode }) {
+  const tab = useBoardStore((s) => s.tabs[tabId]);
+  const itemsMap = useBoardStore((s) => s.items);
+  const [camera, setCamera] = useState<Camera>(() => tab?.camera ?? { x: 0, y: 0, zoom: 1 });
+  const [size, setSize] = useState({ w: 1200, h: 800 });
+  const [preview, setPreview] = useState<ReactNode>(null);
+  const el = useRef<HTMLDivElement>(null);
+  const camRef = useRef(camera);
+  camRef.current = camera;
+
+  // Switch tabs: take that tab's saved camera.
+  useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) setCamera(c); }, [tabId]);
+
+  // Save camera to the tab, debounced, not undoable.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const t = boardStore.getState().tabs[tabId];
+      if (t && (t.camera.x !== camera.x || t.camera.y !== camera.y || t.camera.zoom !== camera.zoom)) {
+        apply([{ t: "putTab", tab: { ...t, camera } }], { undoable: false });
+      }
+    }, 600);
+    return () => clearTimeout(id);
+  }, [camera, tabId]);
+
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
+
+  const router = useMemo(() => {
+    const ctx = (): ToolContext => ({
+      tabId, camera: camRef.current,
+      toWorld: (e) => screenToWorld(camRef.current, e),
+      setPreview: (n) => setPreview(n as ReactNode),
+    });
+    const current = () => toolHandler(toolStore.getState().tool);
+    return createPointerRouter({
+      onToolDown: (e) => current()?.down(ctx(), e),
+      onToolMove: (e) => current()?.move(ctx(), e),
+      onToolUp: (e) => current()?.up(ctx(), e),
+      onPan: (dx, dy) => setCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
+      onPinch: (center, f) => setCamera((c) => zoomAt(c, center, f)),
+      onTwoFingerTap: () => undo(),
+    });
+  }, [tabId]);
+
+  // Native listeners: pointer events with coalesced points, non-passive wheel.
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const rect = () => node.getBoundingClientRect();
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
+      node.setPointerCapture(e.pointerId);
+      router.down(toLike(e, rect()));
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = rect();
+      const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+      if (evs.length > 1) for (const c of evs) router.move(toLike(c, r));
+      else router.move(toLike(e, r));
+    };
+    const onUp = (e: PointerEvent) => router.up(toLike(e, rect()));
+    const onCancel = (e: PointerEvent) => router.cancel(toLike(e, rect()));
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = rect();
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (e.shiftKey) { setCamera((c) => ({ ...c, x: c.x + e.deltaY / c.zoom })); return; }
+      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      setCamera((c) => zoomAt(c, p, factor));
+    };
+    node.addEventListener("pointerdown", onDown);
+    node.addEventListener("pointermove", onMove);
+    node.addEventListener("pointerup", onUp);
+    node.addEventListener("pointercancel", onCancel);
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      node.removeEventListener("pointerdown", onDown);
+      node.removeEventListener("pointermove", onMove);
+      node.removeEventListener("pointerup", onUp);
+      node.removeEventListener("pointercancel", onCancel);
+      node.removeEventListener("wheel", onWheel);
+    };
+  }, [router]);
+
+  // Keyboard: Space pans, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo.
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => !!(t as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']");
+    const down = (e: KeyboardEvent) => {
+      if (typing(e.target)) return;
+      if (e.code === "Space") { router.setSpaceHeld(true); e.preventDefault(); }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+    };
+    const up = (e: KeyboardEvent) => { if (e.code === "Space") router.setSpaceHeld(false); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, [router]);
+
+  const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
+  const shown = visibleItems(items, viewportWorldRect(camera, size.w, size.h));
+  const g = 22 * camera.zoom;
+  const gridOpacity = camera.zoom < 0.35 ? 0 : 1;
+
+  return (
+    <div ref={el} className="pb-table" data-grid={gridStyle}
+      style={{
+        backgroundSize: gridStyle === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`,
+        backgroundPosition: `${-camera.x * camera.zoom}px ${-camera.y * camera.zoom}px`,
+        ["--pb-grid-opacity" as string]: gridOpacity,
+      }}>
+      <div className="pb-world" style={{ transform: `translate(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px) scale(${camera.zoom})` }}>
+        {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} />)}
+        {preview}
+      </div>
+      {overlay}
+    </div>
+  );
+}

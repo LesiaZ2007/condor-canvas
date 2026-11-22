@@ -5,6 +5,8 @@ import { boardStore, setActiveTab, useBoardStore } from "@/store/boardStore";
 import { ensureTabLoaded, initApp } from "@/persist/bootstrap";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { TopBar } from "./TopBar";
+import { Canvas } from "@/canvas/Canvas";
+import { themes } from "@/theme/themes";
 
 export function BoardView({ boardId }: { boardId: string }) {
   const router = useRouter();
@@ -35,7 +37,9 @@ export function BoardView({ boardId }: { boardId: string }) {
   return (
     <ThemeProvider themeId={board.themeId} className="pb-board">
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
-      <main className="pb-table" data-grid="dots" />
+      {activeTabId && board.tabOrder.includes(activeTabId) && (
+        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle} />
+      )}
     </ThemeProvider>
   );
 }
