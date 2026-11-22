@@ -7,7 +7,7 @@ import { useStore } from "zustand";
 import { consumeTapEndedEdit, editStore, finishCurrentEdit, markTapEndedEdit } from "@/items/textEditing";
 import type { Camera, Item } from "@/model/types";
 import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
-import { createPointerRouter, createStylusFix, type PointerLike } from "@/input/pointerRouter";
+import { createButtonHover, createMenuTaps, createPointerRouter, createStylusFix, type HoverAction, type PointerLike } from "@/input/pointerRouter";
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
@@ -166,6 +166,11 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       touchFirst: () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
       penSeen: () => toolStore.getState().penSeen,
     });
+    // ...or, on Galaxy tablets, as pen movement with a button flag and no press at all
+    const hover = createButtonHover();
+    const menuTaps = createMenuTaps(() => undo());
+    const pressed = new Set<number>();
+    const route = (acts: HoverAction[]) => { for (const a of acts) router[a.phase](a.e); };
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       // We manage focus ourselves: end any open note edit, and stop the browser moving focus
@@ -182,17 +187,25 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       e.preventDefault();
       try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
       rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
-      router.down(fix(toLike(e, rect()), "down"));
+      const r = rect();
+      if (e.pointerType === "pen") route(hover.end(toLike(e, r)));
+      pressed.add(e.pointerId);
+      router.down(fix(toLike(e, r), "down"));
     };
     const onMove = (e: PointerEvent) => {
       const r = rect();
       setPointerWorld(screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top }));
-      const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
-      if (evs.length > 1) for (const c of evs) router.move(fix(toLike(c, r), "move"));
-      else router.move(fix(toLike(e, r), "move"));
+      const evs = typeof e.getCoalescedEvents === "function" && e.getCoalescedEvents().length > 1 ? e.getCoalescedEvents() : [e];
+      // a pen moving with no press: hovering, or the side button held (see createButtonHover)
+      if (e.pointerType === "pen" && !pressed.has(e.pointerId)) {
+        if ((e.target as HTMLElement).closest("[data-no-canvas]")) { route(hover.end(toLike(e, r))); return; }
+        for (const c of evs) route(hover.move(toLike(c, r)));
+        return;
+      }
+      for (const c of evs) router.move(fix(toLike(c, r), "move"));
     };
-    const onUp = (e: PointerEvent) => router.up(fix(toLike(e, rect()), "up"));
-    const onCancel = (e: PointerEvent) => router.cancel(fix(toLike(e, rect()), "up"));
+    const onUp = (e: PointerEvent) => { pressed.delete(e.pointerId); router.up(fix(toLike(e, rect()), "up")); };
+    const onCancel = (e: PointerEvent) => { pressed.delete(e.pointerId); router.cancel(fix(toLike(e, rect()), "up")); };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = rect();
@@ -206,12 +219,17 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     node.addEventListener("pointerup", onUp);
     node.addEventListener("pointercancel", onCancel);
     node.addEventListener("wheel", onWheel, { passive: false });
-    const onLeave = () => setPointerWorld(null);
+    const onLeave = (e: PointerEvent) => {
+      setPointerWorld(null);
+      if (e.pointerType === "pen") route(hover.end(toLike(e, rect())));
+    };
     node.addEventListener("pointerleave", onLeave);
     // Right-click (or long-press on touch): select what's under the pointer, then show the menu.
     const onMenu = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       e.preventDefault();
+      // a tap with the S Pen's side button held (Galaxy tablets): two quick ones undo, never a menu
+      if (hover.recent(e.timeStamp)) { menuTaps(e.timeStamp); return; }
       // a resting palm or a pen press-and-hold while writing must not open the menu
       if (router.busy() || router.recentlyErased(e.timeStamp)) return;
       // a right-button drag pans; only a right click without moving opens the menu

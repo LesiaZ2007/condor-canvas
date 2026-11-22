@@ -65,6 +65,48 @@ export function createStylusFix(opts: { touchFirst: () => boolean; penSeen: () =
   };
 }
 
+export type HoverAction = { phase: "down" | "move" | "up" | "cancel"; e: PointerLike };
+
+/**
+ * On Galaxy tablets (Chrome on Android, measured with /pen-check) holding the S Pen's side button
+ * sends no pointerdown at all: only pen pointermoves with a button flag and no pressure, the same
+ * touching the glass or hovering just above it. So while the button is held the pen erases where
+ * it moves; a button press without moving erases nothing.
+ */
+export function createButtonHover() {
+  let active: { sx: number; sy: number; moved: boolean } | null = null;
+  let lastAt = -Infinity;
+  const asEraser = (e: PointerLike, buttons: number): PointerLike => ({ ...e, pointerType: "pen", buttons });
+  /** The pen left the board or the gesture ended: finish it (a press that never moved is dropped). */
+  const end = (e: PointerLike): HoverAction[] => {
+    if (!active) return [];
+    const moved = active.moved;
+    active = null;
+    lastAt = e.timeStamp;
+    return [{ phase: moved ? "up" : "cancel", e: asEraser(e, 0) }];
+  };
+  /** A pen move that isn't part of a real press. */
+  const move = (e: PointerLike): HoverAction[] => {
+    if (e.pointerType !== "pen") return [];
+    if (e.buttons === 0) return end(e);
+    lastAt = e.timeStamp;
+    if (!active) { active = { sx: e.x, sy: e.y, moved: false }; return [{ phase: "down", e: asEraser(e, 2) }]; }
+    if (Math.hypot(e.x - active.sx, e.y - active.sy) > TAP_SLOP) active.moved = true;
+    return [{ phase: "move", e: asEraser(e, 2) }];
+  };
+  /** The button is held, or just was: a context menu now comes from the pen, not a long press. */
+  const recent = (now: number) => active !== null || now - lastAt < 1000;
+  return { move, end, recent };
+}
+
+/** Taps with the side button held arrive only as context menus there: two quick ones undo. */
+export function createMenuTaps(onDouble: () => void) {
+  let last = -Infinity;
+  return (now: number) => {
+    if (now - last <= 500) { last = -Infinity; onDouble(); } else last = now;
+  };
+}
+
 export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {}) {
   const touchDraws = opts.touchDraws ?? (() => false);
   let toolPointer: number | null = null;
