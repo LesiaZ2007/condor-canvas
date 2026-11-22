@@ -12,3 +12,15 @@ export const viewCenter = (): Vec => view.center;
 let fitListener: ((r: Rect) => void) | null = null;
 export const onFitRequest = (fn: ((r: Rect) => void) | null) => { fitListener = fn; };
 export const requestFit = (r: Rect) => fitListener?.(r);
+
+/** Export needs everything on the tab drawn, not just what is on screen. */
+let renderAll = false;
+const renderAllListeners = new Set<() => void>();
+export const isRenderAll = () => renderAll;
+export const setRenderAll = (v: boolean) => { renderAll = v; renderAllListeners.forEach((f) => f()); };
+export const onRenderAll = (f: () => void) => { renderAllListeners.add(f); return () => { renderAllListeners.delete(f); }; };
+
+/** The visible part of the board, in board coordinates (for "export current view"). */
+let viewRect: Rect = { x: 0, y: 0, w: 1200, h: 800 };
+export const setViewRect = (r: Rect) => { viewRect = r; };
+export const currentViewRect = (): Rect => viewRect;

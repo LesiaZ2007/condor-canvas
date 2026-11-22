@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { onFitRequest, setPointerWorld, setViewCenter } from "./view";
+import { isRenderAll, onFitRequest, onRenderAll, setPointerWorld, setViewCenter, setViewRect } from "./view";
 import { fitCamera } from "@/items/areas";
 import { usePasteAndDrop } from "@/input/usePaste";
 import { useStore } from "zustand";
@@ -207,7 +207,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     };
   }, [router]);
 
-  useEffect(() => { setViewCenter(screenToWorld(camera, { x: size.w / 2, y: size.h / 2 })); }, [camera, size]);
+  useEffect(() => { setViewCenter(screenToWorld(camera, { x: size.w / 2, y: size.h / 2 })); setViewRect(viewportWorldRect(camera, size.w, size.h)); }, [camera, size]);
   const clientToWorld = useCallback((cx: number, cy: number) => {
     const r = el.current!.getBoundingClientRect();
     return screenToWorld(camRef.current, { x: cx - r.left, y: cy - r.top });
@@ -217,9 +217,11 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
   // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
   const order = useMemo(() => stackOrder(items), [items]);
+  const [renderAllNow, setRenderAllNow] = useState(isRenderAll());
+  useEffect(() => onRenderAll(() => setRenderAllNow(isRenderAll())), []);
   const view = viewportWorldRect(camera, size.w, size.h);
   // generous margin: React only re-culls every ~120 ms while the view moves
-  const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
+  const inView = new Set(renderAllNow ? items : visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
   // named areas sit behind everything else
   const visible = items.filter((i) => i.kind === "arrow" || inView.has(i));
   const shown = [...visible.filter((i) => i.kind === "frame"), ...visible.filter((i) => i.kind !== "frame")];

@@ -6,6 +6,7 @@ import { deleteTabWithUndo, openMenu } from "./ContextMenu";
 import { SaveNotice } from "./SaveNotice";
 import { DisplaySettings } from "./DisplaySettings";
 import { AreasMenu } from "./AreasMenu";
+import { ExportMenu } from "./ExportMenu";
 import { InboxTray } from "./InboxTray";
 
 export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => void }) {
@@ -83,6 +84,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
       <SaveNotice />
       <InboxTray boardId={boardId} />
       <AreasMenu />
+      <ExportMenu boardId={boardId} />
       <DisplaySettings boardId={boardId} />
     </header>
   );
