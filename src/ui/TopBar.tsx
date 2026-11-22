@@ -7,6 +7,7 @@ import { SaveNotice } from "./SaveNotice";
 import { DisplaySettings } from "./DisplaySettings";
 import { AreasMenu } from "./AreasMenu";
 import { ExportMenu } from "./ExportMenu";
+import { SearchButton } from "./SearchPanel";
 import { InboxTray } from "./InboxTray";
 
 export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => void }) {
@@ -82,6 +83,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
         </button>
       </nav>
       <SaveNotice />
+      <SearchButton boardId={boardId} />
       <InboxTray boardId={boardId} />
       <AreasMenu />
       <ExportMenu boardId={boardId} />
