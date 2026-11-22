@@ -66,19 +66,19 @@ export function TextNote({ item }: { item: TextItem }) {
     color: item.color && item.color !== "auto" ? item.color : undefined,
     textAlign: item.align ?? "left",
     background: item.bg ?? undefined,
-    boxShadow: item.bg ? "var(--pb-shadow)" : undefined,
+    boxShadow: item.bg ? "var(--cc-shadow)" : undefined,
   };
-  const cls = `pb-note pb-font-${item.font ?? "sans"} ${item.bg ? "pb-note--boxed" : ""}`;
+  const cls = `cc-note cc-font-${item.font ?? "sans"} ${item.bg ? "cc-note--boxed" : ""}`;
   const finish = () => endEdit(item.id, !el.current || plainOf(parseEditable(el.current)).trim() === "", session.current);
   // The text menu (selection bar) may take focus while the note stays open; a tap on the board ends it.
   useEffect(() => { if (editing) registerFinisher(finish); return () => { if (editing) registerFinisher(null); }; }); // eslint-disable-line react-hooks/exhaustive-deps
   if (!editing) return <div ref={view} className={cls} style={look} dangerouslySetInnerHTML={{ __html: html }} />;
   return (
-    <div ref={el} className={`${cls} pb-note--editing`} style={look} contentEditable suppressContentEditableWarning data-no-canvas
+    <div ref={el} className={`${cls} cc-note--editing`} style={look} contentEditable suppressContentEditableWarning data-no-canvas
       onKeyUp={(e) => { if (e.key === " ") shortcut(el.current!); }}
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); finish(); el.current?.blur(); } e.stopPropagation(); }}
       onInput={() => { if (session.current) commitEdit(session.current, { doc: parseEditable(el.current!) }); }}
-      onBlur={(e) => { if ((e.relatedTarget as Element | null)?.closest?.(".pb-selbar")) return; finish(); }} />
+      onBlur={(e) => { if ((e.relatedTarget as Element | null)?.closest?.(".cc-selbar")) return; finish(); }} />
   );
 }
 
@@ -87,10 +87,10 @@ export function Sticky({ item }: { item: StickyItem }) {
   const view = useRef<HTMLDivElement>(null);
   useAutoHeight(item.id, editing ? el : view, STICKY_SIZE);
   const look = { background: item.color ?? undefined };
-  const cls = `pb-sticky ${item.font === "type" ? "pb-sticky--type" : ""}`;
+  const cls = `cc-sticky ${item.font === "type" ? "cc-sticky--type" : ""}`;
   if (!editing) return <div ref={view} className={cls} style={look}>{item.text}</div>;
   return (
-    <div ref={el} className={`${cls} pb-sticky--editing`} style={look} contentEditable="plaintext-only" suppressContentEditableWarning data-no-canvas
+    <div ref={el} className={`${cls} cc-sticky--editing`} style={look} contentEditable="plaintext-only" suppressContentEditableWarning data-no-canvas
       onKeyDown={(e) => { if (e.key === "Escape") el.current?.blur(); e.stopPropagation(); }}
       onInput={() => { if (session.current) commitEdit(session.current, { text: el.current!.innerText.replace(/\n$/, "") }); }}
       onBlur={() => endEdit(item.id, el.current!.innerText.trim() === "", session.current)} />

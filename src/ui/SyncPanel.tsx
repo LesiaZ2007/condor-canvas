@@ -36,10 +36,10 @@ export function SyncNotice({ boardId }: { boardId?: string }) {
     return () => clearTimeout(t);
   }, [arrivedAt]);
   if (arrivedAt !== undefined && Date.now() - arrivedAt < ARRIVAL_MS && status === "ok") {
-    return <span className="pb-savenotice pb-savenotice--arrived" role="status">Updated from your other device</span>;
+    return <span className="cc-savenotice cc-savenotice--arrived" role="status">Updated from your other device</span>;
   }
   if (status !== "offline" && status !== "error" && status !== "notReady") return null;
-  return <span className="pb-savenotice" role="status">{status === "offline" ? "Offline: will sync later" : "Sync paused"}</span>;
+  return <span className="cc-savenotice" role="status">{status === "offline" ? "Offline: will sync later" : "Sync paused"}</span>;
 }
 
 type Device = Awaited<ReturnType<typeof listSyncDevices>>[number];
@@ -62,20 +62,20 @@ function SyncDevices() {
   };
   return (
     <>
-      <span className="pb-section__title">Devices on this sync</span>
+      <span className="cc-section__title">Devices on this sync</span>
       {devices && (
-        <ul className="pb-sync__devices">
+        <ul className="cc-sync__devices">
           {devices.map((d) => (
             <li key={d.id}>
-              <span className="pb-sync__device">{d.name}</span>
-              <span className="pb-sync__seen">{d.current ? "This device" : `Synced ${timeAgo(d.seen)}`}</span>
+              <span className="cc-sync__device">{d.name}</span>
+              <span className="cc-sync__seen">{d.current ? "This device" : `Synced ${timeAgo(d.seen)}`}</span>
               {!d.current && <button disabled={busy === d.id} onClick={() => void remove(d)} aria-label={`Remove ${d.name}`}>{busy === d.id ? "Removing…" : "Remove"}</button>}
             </li>
           ))}
         </ul>
       )}
-      {msg ? <p className="pb-sync__error" role="alert">{msg}</p>
-        : devices && devices.length > 1 && <p className="pb-export__msg">Removing a device turns sync off on it the next time it connects. Its boards stay on it.</p>}
+      {msg ? <p className="cc-sync__error" role="alert">{msg}</p>
+        : devices && devices.length > 1 && <p className="cc-export__msg">Removing a device turns sync off on it the next time it connects. Its boards stay on it.</p>}
     </>
   );
 }
@@ -138,60 +138,60 @@ export function SyncButton() {
   };
 
   return (
-    <div className="pb-display pb-sync" ref={ref}>
-      <button className="pb-display__btn" aria-label="Sync" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <div className="cc-display cc-sync" ref={ref}>
+      <button className="cc-display__btn" aria-label="Sync" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4.5 8.5a5.6 5.6 0 0 1 10-2.5M15.5 11.5a5.6 5.6 0 0 1-10 2.5" /><path d="M14.8 3v3.2h-3.2M5.2 17v-3.2h3.2" />
         </svg>
         <span>{code ? (status === "ok" || status === "syncing" ? "Synced" : "Sync") : "Sync"}</span>
-        {code && <span className={`pb-sync__dot pb-sync__dot--${status}`} aria-hidden="true" />}
+        {code && <span className={`cc-sync__dot cc-sync__dot--${status}`} aria-hidden="true" />}
       </button>
       {open && (
-        <div className="pb-display__panel pb-sync__panel" role="dialog" aria-label="Sync">
+        <div className="cc-display__panel cc-sync__panel" role="dialog" aria-label="Sync">
           {!code ? (
             <>
-              {message && status === "off" && <p className="pb-sync__error" role="alert">{message}</p>}
-              <p className="pb-sync__lead">Keep your boards the same on your tablet and laptop.</p>
-              <button className="pb-inbox__all" onClick={() => void enableSync(newSyncCode())}>Turn on sync</button>
-              <span className="pb-section__title">Already syncing on another device?</span>
-              <form className="pb-sync__join" onSubmit={(e) => { e.preventDefault(); void join(); }}>
+              {message && status === "off" && <p className="cc-sync__error" role="alert">{message}</p>}
+              <p className="cc-sync__lead">Keep your boards the same on your tablet and laptop.</p>
+              <button className="cc-inbox__all" onClick={() => void enableSync(newSyncCode())}>Turn on sync</button>
+              <span className="cc-section__title">Already syncing on another device?</span>
+              <form className="cc-sync__join" onSubmit={(e) => { e.preventDefault(); void join(); }}>
                 <input value={entry} onChange={(e) => { setEntry(e.target.value); setJoinMsg(null); }} placeholder="e.g. K7MQ-4XPA" aria-label="Code from your other device"
                   autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} />
                 <button type="submit" disabled={!typed || joining}>{joining ? "Joining…" : "Join"}</button>
               </form>
-              {joinMsg ? <p className="pb-sync__error" role="alert">{joinMsg}</p>
-                : <p className="pb-export__msg">On your other device: Sync → Show a short code. Or open its sync link here.</p>}
+              {joinMsg ? <p className="cc-sync__error" role="alert">{joinMsg}</p>
+                : <p className="cc-export__msg">On your other device: Sync → Show a short code. Or open its sync link here.</p>}
             </>
           ) : (
             <>
-              <p className="pb-sync__status" role="status">{statusText(status, lastAt, message)}</p>
-              <span className="pb-section__title">Add another device</span>
+              <p className="cc-sync__status" role="status">{statusText(status, lastAt, message)}</p>
+              <span className="cc-section__title">Add another device</span>
               {pair && left > 0 ? (
                 <>
-                  <code className="pb-sync__pair" aria-label="Short code">{formatPair(pair.pair)}</code>
-                  <p className="pb-export__msg">Type this into Sync on your other device. Works once, for {Math.ceil(left / 60)} more min.</p>
+                  <code className="cc-sync__pair" aria-label="Short code">{formatPair(pair.pair)}</code>
+                  <p className="cc-export__msg">Type this into Sync on your other device. Works once, for {Math.ceil(left / 60)} more min.</p>
                 </>
               ) : (
-                <button className="pb-inbox__all" disabled={making} onClick={() => void makePair()}>{making ? "Making a code…" : "Show a short code"}</button>
+                <button className="cc-inbox__all" disabled={making} onClick={() => void makePair()}>{making ? "Making a code…" : "Show a short code"}</button>
               )}
-              {pairMsg && <p className="pb-sync__error" role="alert">{pairMsg}</p>}
-              <div className="pb-sync__row">
+              {pairMsg && <p className="cc-sync__error" role="alert">{pairMsg}</p>}
+              <div className="cc-sync__row">
                 <button onClick={() => void copy("link", link)}>{copied === "link" ? "Link copied" : "Copy link"}</button>
                 <button onClick={() => setShowFull((v) => !v)}>{showFull ? "Hide full code" : "Show full code"}</button>
                 <button onClick={() => void syncNow()}>Sync now</button>
               </div>
-              {showFull && <code className="pb-sync__code">{formatCode(code)}</code>}
+              {showFull && <code className="cc-sync__code">{formatCode(code)}</code>}
               <SyncDevices />
-              <p className="pb-export__msg">Anyone with the full code or link can see and change your boards. Keep them private.</p>
+              <p className="cc-export__msg">Anyone with the full code or link can see and change your boards. Keep them private.</p>
               {!confirmOff ? (
-                <button className="pb-sync__off" onClick={() => setConfirmOff(true)}>Turn off sync on this device</button>
+                <button className="cc-sync__off" onClick={() => setConfirmOff(true)}>Turn off sync on this device</button>
               ) : (
-                <div className="pb-sync__row">
-                  <button className="pb-sync__off" onClick={() => { disableSync(); setConfirmOff(false); }}>Turn off</button>
+                <div className="cc-sync__row">
+                  <button className="cc-sync__off" onClick={() => { disableSync(); setConfirmOff(false); }}>Turn off</button>
                   <button onClick={() => setConfirmOff(false)}>Keep syncing</button>
                 </div>
               )}
-              {confirmOff && <p className="pb-export__msg">Your boards stay on this device; they just stop updating from the others.</p>}
+              {confirmOff && <p className="cc-export__msg">Your boards stay on this device; they just stop updating from the others.</p>}
             </>
           )}
         </div>

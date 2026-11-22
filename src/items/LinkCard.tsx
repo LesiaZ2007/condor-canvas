@@ -24,7 +24,7 @@ function labelStyle(item: LinkItem) {
   if (!item.label || !s) return undefined;
   return { fontSize: s.size, color: s.color && s.color !== "auto" ? s.color : undefined, background: s.bg, padding: s.bg ? "1px 6px" : undefined, borderRadius: s.bg ? 5 : undefined };
 }
-const labelClass = (item: LinkItem) => (item.label && item.labelStyle?.font ? `pb-font-${item.labelStyle.font}` : "");
+const labelClass = (item: LinkItem) => (item.label && item.labelStyle?.font ? `cc-font-${item.labelStyle.font}` : "");
 
 /**
  * A link card: the page's own picture (kept on this device) on top, then its title — or your label,
@@ -45,19 +45,19 @@ export function LinkCard({ item }: { item: LinkItem }) {
   const pending = !item.fetchedAt && (item.previewTries ?? 0) < 3;
   const failed = !item.fetchedAt && !pending;
   return (
-    <div className={`pb-link ${item.snapshotKey ? "pb-link--snap" : ""}`}>
-      {item.snapshotKey && <div className="pb-link__snap">{snap && <img src={snap} alt="" draggable={false} />}</div>}
-      <div className="pb-link__row">
-        <span className="pb-link__mark" aria-hidden="true">{(item.site || site).charAt(0).toUpperCase()}</span>
-        <span className="pb-link__text">
-          <span className={`pb-link__site ${labelClass(item)}`} style={labelStyle(item)} title={main}>{main}</span>
-          <span className="pb-link__path">{pending ? "Getting page details…" : failed ? "Couldn’t get the page details" : sub}</span>
+    <div className={`cc-link ${item.snapshotKey ? "cc-link--snap" : ""}`}>
+      {item.snapshotKey && <div className="cc-link__snap">{snap && <img src={snap} alt="" draggable={false} />}</div>}
+      <div className="cc-link__row">
+        <span className="cc-link__mark" aria-hidden="true">{(item.site || site).charAt(0).toUpperCase()}</span>
+        <span className="cc-link__text">
+          <span className={`cc-link__site ${labelClass(item)}`} style={labelStyle(item)} title={main}>{main}</span>
+          <span className="cc-link__path">{pending ? "Getting page details…" : failed ? "Couldn’t get the page details" : sub}</span>
         </span>
         {failed && (
-          <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
+          <button className="cc-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
             onClick={() => { apply([{ t: "put", item: { ...item, previewTries: 0 } }], { undoable: false }); void enrichLink(item.id, linkDeps); }}>Try again</button>
         )}
-        <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
+        <button className="cc-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
           onClick={() => openReader(item.id)}>Open</button>
       </div>
     </div>
@@ -131,8 +131,8 @@ function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
   const { site } = splitUrl(item.url);
   const src = embedUrl({ ...video, start: startAt });
   return (
-    <div className="pb-video">
-      <div className="pb-video__frame" style={{ height: frameH, flex: "none" }}>
+    <div className="cc-video">
+      <div className="cc-video__frame" style={{ height: frameH, flex: "none" }}>
         {playing ? (
           <iframe ref={frame} key={src} src={src} onLoad={onLoad} title={item.label || "Video"}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
@@ -140,36 +140,36 @@ function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
           <>
             {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy"
               onError={() => { const f = fallbackThumb(video); if (f && f !== thumb) setThumb(f); else setThumb(null); }} />
-              : <div className="pb-video__blank" />}
-            <button className="pb-video__play" aria-label="Play video" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(true)}>
+              : <div className="cc-video__blank" />}
+            <button className="cc-video__play" aria-label="Play video" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(true)}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
             </button>
           </>
         )}
       </div>
-      <div className="pb-video__bar">
-        <span className={`pb-video__title ${labelClass(item)}`} style={labelStyle(item)}>{item.label || item.title || (video.provider === "youtube" ? "YouTube video" : "Vimeo video")}</span>
-        <span className="pb-video__site">{item.site || site}</span>
-        <button className="pb-link__open" data-no-canvas onPointerDown={stop}
+      <div className="cc-video__bar">
+        <span className={`cc-video__title ${labelClass(item)}`} style={labelStyle(item)}>{item.label || item.title || (video.provider === "youtube" ? "YouTube video" : "Vimeo video")}</span>
+        <span className="cc-video__site">{item.site || site}</span>
+        <button className="cc-link__open" data-no-canvas onPointerDown={stop}
           onClick={() => setAdding({ time: formatTime(playing ? now.current : startAt ?? 0), text: "" })}>Moment</button>
-        {playing && <button className="pb-link__open" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(false)}>Stop</button>}
+        {playing && <button className="cc-link__open" data-no-canvas onPointerDown={stop} onClick={() => setPlaying(false)}>Stop</button>}
       </div>
       {adding && (
-        <form className="pb-moment-form" data-no-canvas onPointerDown={stop} onKeyDown={stop}
+        <form className="cc-moment-form" data-no-canvas onPointerDown={stop} onKeyDown={stop}
           onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <input aria-label="Time" className="pb-moment-form__time" value={adding.time} onChange={(e) => setAdding({ ...adding, time: e.target.value })} />
+          <input aria-label="Time" className="cc-moment-form__time" value={adding.time} onChange={(e) => setAdding({ ...adding, time: e.target.value })} />
           <input aria-label="Note for this moment" autoFocus placeholder="What happens here?" value={adding.text}
             onChange={(e) => setAdding({ ...adding, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setAdding(null); }} />
-          <button type="submit" className="pb-mini">Add</button>
+          <button type="submit" className="cc-mini">Add</button>
         </form>
       )}
       {!!item.moments?.length && (
-        <ul className="pb-moments">
+        <ul className="cc-moments">
           {item.moments.map((m) => (
             <li key={m.id}>
-              <button className="pb-moments__t" data-no-canvas onPointerDown={stop} onClick={() => jump(m.t)} aria-label={`Play from ${formatTime(m.t)}`}>{formatTime(m.t)}</button>
-              <span className="pb-moments__text" title={m.text}>{m.text}</span>
-              <button className="pb-moments__x" data-no-canvas onPointerDown={stop} aria-label={`Remove moment at ${formatTime(m.t)}`}
+              <button className="cc-moments__t" data-no-canvas onPointerDown={stop} onClick={() => jump(m.t)} aria-label={`Play from ${formatTime(m.t)}`}>{formatTime(m.t)}</button>
+              <span className="cc-moments__text" title={m.text}>{m.text}</span>
+              <button className="cc-moments__x" data-no-canvas onPointerDown={stop} aria-label={`Remove moment at ${formatTime(m.t)}`}
                 onClick={() => { const cur = boardStore.getState().items[item.id]; if (cur?.kind === "link") apply([{ t: "put", item: removeMoment(cur, m.id) }]); }}>×</button>
             </li>
           ))}

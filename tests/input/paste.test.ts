@@ -28,7 +28,7 @@ describe("classifyClipboard", () => {
     expect(r).toEqual([{ kind: "images", files: [png] }]);
   });
   it("our own copied items are recognised by their marker", () => {
-    expect(classifyClipboard({ files: [], text: "note", html: '<div data-puffin="tok1">note</div>' }))
+    expect(classifyClipboard({ files: [], text: "note", html: '<div data-condor="tok1">note</div>' }))
       .toEqual([{ kind: "internal", token: "tok1" }]);
   });
   it("empty clipboard does nothing", () => {

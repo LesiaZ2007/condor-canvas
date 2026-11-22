@@ -37,13 +37,13 @@ export const ItemView = memo(function ItemView({ item, hand = true, layer }: { i
   const arrivedAt = useStore(arrivalStore, (s) => s.items[item.id]);
   const fresh = arrivedAt !== undefined && Date.now() - arrivedAt < ARRIVAL_MS && item.kind !== "ink";
   if (item.kind === "arrow") {
-    return <div className="pb-item pb-item--arrow" data-item-id={item.id} style={{ left: 0, top: 0, zIndex }}><ArrowView item={item} hand={hand} /></div>;
+    return <div className="cc-item cc-item--arrow" data-item-id={item.id} style={{ left: 0, top: 0, zIndex }}><ArrowView item={item} hand={hand} /></div>;
   }
   return (
-    <div className={`pb-item pb-item--${item.kind}`} data-item-id={item.id}
+    <div className={`cc-item cc-item--${item.kind}`} data-item-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex, rotate: turn(item, hand) }}>
       {body(item)}
-      {fresh && <i key={arrivedAt} className="pb-arrived" aria-hidden />}
+      {fresh && <i key={arrivedAt} className="cc-arrived" aria-hidden />}
     </div>
   );
 });

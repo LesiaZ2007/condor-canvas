@@ -78,23 +78,23 @@ export function CropDialog() {
   };
 
   return (
-    <div className="pb-crop" data-no-canvas role="dialog" aria-label="Crop a detail">
-      <p className="pb-crop__hint">Drag over the part you want as its own card.</p>
-      <div className="pb-crop__stage">
+    <div className="cc-crop" data-no-canvas role="dialog" aria-label="Crop a detail">
+      <p className="cc-crop__hint">Drag over the part you want as its own card.</p>
+      <div className="cc-crop__stage">
         {url && (
-          <div className="pb-crop__pic"
+          <div className="cc-crop__pic"
             onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); const p = local(e); setDrag({ a: p, b: p }); }}
             onPointerMove={(e) => { if (drag && e.buttons) { const p = local(e); setDrag((d) => (d ? { ...d, b: p } : d)); } }}>
             <img ref={imgRef} src={url} alt="" draggable={false} />
             {n && (
-              <div className="pb-crop__box" style={{ left: `${n.x * 100}%`, top: `${n.y * 100}%`, width: `${n.w * 100}%`, height: `${n.h * 100}%` }} />
+              <div className="cc-crop__box" style={{ left: `${n.x * 100}%`, top: `${n.y * 100}%`, width: `${n.w * 100}%`, height: `${n.h * 100}%` }} />
             )}
           </div>
         )}
       </div>
-      <div className="pb-crop__actions">
+      <div className="cc-crop__actions">
         <button onClick={close}>Cancel</button>
-        <button className="pb-crop__go" disabled={!usable || busy} onClick={() => void confirm()}>
+        <button className="cc-crop__go" disabled={!usable || busy} onClick={() => void confirm()}>
           {busy ? "Cropping…" : "Make detail card"}
         </button>
       </div>

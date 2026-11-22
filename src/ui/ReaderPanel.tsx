@@ -35,14 +35,14 @@ export function ReaderPanel({ dark }: { dark: boolean }) {
   const [mode, setMode] = useState<"page" | "reader">("page");
   const [article, setArticle] = useState<Article | { error: string } | null>(null);
   const [width, setWidth] = useState<number | null>(null);
-  useEffect(() => { try { const w = Number(localStorage.getItem("pb-reader-w")); if (w) setWidth(w); } catch { /* ignore */ } }, []);
+  useEffect(() => { try { const w = Number(localStorage.getItem("cc-reader-w")); if (w) setWidth(w); } catch { /* ignore */ } }, []);
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const el = e.currentTarget; el.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => setWidth(Math.min(window.innerWidth * 0.92, Math.max(320, window.innerWidth - ev.clientX)));
     const up = () => {
       el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up);
-      setWidth((w) => { try { if (w) localStorage.setItem("pb-reader-w", String(Math.round(w))); } catch { /* ignore */ } return w; });
+      setWidth((w) => { try { if (w) localStorage.setItem("cc-reader-w", String(Math.round(w))); } catch { /* ignore */ } return w; });
     };
     el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
   };
@@ -71,39 +71,39 @@ export function ReaderPanel({ dark }: { dark: boolean }) {
   const { site } = splitUrl(item.url);
   const title = item.label || item.title || site;
   return (
-    <aside className="pb-reader" data-no-canvas role="complementary" aria-label="Page viewer" style={width ? { width } : undefined}>
-      <div className="pb-reader__grip" role="separator" aria-orientation="vertical" aria-label="Drag to resize" title="Drag to resize" onPointerDown={startResize} />
-      <header className="pb-reader__head">
-        <div className="pb-reader__title">
+    <aside className="cc-reader" data-no-canvas role="complementary" aria-label="Page viewer" style={width ? { width } : undefined}>
+      <div className="cc-reader__grip" role="separator" aria-orientation="vertical" aria-label="Drag to resize" title="Drag to resize" onPointerDown={startResize} />
+      <header className="cc-reader__head">
+        <div className="cc-reader__title">
           <strong title={title}>{title}</strong>
           <span>{item.site || site}</span>
         </div>
-        <button className="pb-reader__close" aria-label="Close" onClick={close}>
+        <button className="cc-reader__close" aria-label="Close" onClick={close}>
           <svg viewBox="0 0 16 16" width="14" height="14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
       </header>
-      <div className="pb-reader__bar">
-        <div className="pb-seg" role="radiogroup" aria-label="View">
+      <div className="cc-reader__bar">
+        <div className="cc-seg" role="radiogroup" aria-label="View">
           <button role="radio" aria-checked={mode === "page"} disabled={item.frameable === false}
             title={item.frameable === false ? "This site doesn’t allow being shown inside other apps" : undefined}
             onClick={() => setMode("page")}>Page</button>
           <button role="radio" aria-checked={mode === "reader"} onClick={() => setMode("reader")}>Reader</button>
         </div>
-        <a className="pb-mini" href={item.url} target="_blank" rel="noreferrer noopener">Open in browser</a>
+        <a className="cc-mini" href={item.url} target="_blank" rel="noreferrer noopener">Open in browser</a>
       </div>
-      <div className="pb-reader__body">
+      <div className="cc-reader__body">
         {mode === "page" ? (
           <>
-          <p className="pb-reader__hint">Page blank? Some sites refuse to show inside other apps. Try <button onClick={() => setMode("reader")}>Reader</button> or Open in browser.</p>
+          <p className="cc-reader__hint">Page blank? Some sites refuse to show inside other apps. Try <button onClick={() => setMode("reader")}>Reader</button> or Open in browser.</p>
           <iframe key={item.url} src={item.url} title={title} referrerPolicy="no-referrer"
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" />
           </>
         ) : article === null ? (
-          <p className="pb-reader__msg">Loading the article…</p>
+          <p className="cc-reader__msg">Loading the article…</p>
         ) : "error" in article ? (
-          <div className="pb-reader__msg">
+          <div className="cc-reader__msg">
             <p>{article.error}</p>
-            <a className="pb-mini" href={item.url} target="_blank" rel="noreferrer noopener">Open in browser</a>
+            <a className="cc-mini" href={item.url} target="_blank" rel="noreferrer noopener">Open in browser</a>
           </div>
         ) : (
           <iframe key={`r-${item.url}`} srcDoc={articleDoc(article, dark)} title={`${title} (reader)`}

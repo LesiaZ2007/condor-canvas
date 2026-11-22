@@ -92,12 +92,12 @@ export function ContextMenu() {
   if (!menu) return null;
   const entries = menu.kind === "canvas" ? canvasEntries(menu) : tabEntries(menu);
   return (
-    <div ref={ref} className="pb-menu" role="menu" style={{ left: menu.x, top: menu.y }} data-no-canvas
+    <div ref={ref} className="cc-menu" role="menu" style={{ left: menu.x, top: menu.y }} data-no-canvas
       onContextMenu={(e) => e.preventDefault()}>
       {entries.map((e, i) => e === "sep"
         ? <hr key={`s${i}`} />
         : (
-          <button key={e.label} role="menuitem" className={e.danger ? "pb-menu__danger" : undefined}
+          <button key={e.label} role="menuitem" className={e.danger ? "cc-menu__danger" : undefined}
             onClick={() => { close(); e.run(); }}>
             <span>{e.label}</span>{e.hint && <kbd>{e.hint}</kbd>}
           </button>

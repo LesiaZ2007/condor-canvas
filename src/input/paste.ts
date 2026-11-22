@@ -20,7 +20,8 @@ const isPdf = (f: Blob) => f.type === "application/pdf" || (!f.type && /\.pdf$/i
 
 /** Decides what a paste or drop contains. Pure, so it can be tested without a browser clipboard. */
 export function classifyClipboard(c: ClipboardInput): PasteAction[] {
-  const token = /data-puffin="([^"]+)"/.exec(c.html)?.[1];
+  // data-puffin: copied from the app before it was renamed
+  const token = /data-(?:condor|puffin)="([^"]+)"/.exec(c.html)?.[1];
   if (token) return [{ kind: "internal", token }];
   const images = c.files.filter((f) => f.type.startsWith("image/"));
   const pdfs = c.files.filter(isPdf);

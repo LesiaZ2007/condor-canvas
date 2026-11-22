@@ -48,34 +48,34 @@ export function HistoryMenu({ boardId }: { boardId: string }) {
 
   let lastDay = "";
   return (
-    <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-label="History" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+    <div className="cc-display" ref={ref}>
+      <button className="cc-display__btn" aria-label="History" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6" /><path d="M3.2 3.6v2.6h2.6" /><path d="M10 6.5V10l2.4 1.6" />
         </svg>
         <span>History</span>
       </button>
       {open && (
-        <div className="pb-display__panel pb-history" role="dialog" aria-label="History">
-          <p className="pb-export__msg">Versions of this board are saved as you work: every 10 minutes today, then one a day for a month.</p>
-          <button className="pb-history__save" onClick={() => void saveNow()}>Save this version now</button>
-          {msg && <p className="pb-export__msg" role="status">{msg}</p>}
-          {snaps && !snaps.length && <p className="pb-export__msg">No earlier versions yet.</p>}
+        <div className="cc-display__panel cc-history" role="dialog" aria-label="History">
+          <p className="cc-export__msg">Versions of this board are saved as you work: every 10 minutes today, then one a day for a month.</p>
+          <button className="cc-history__save" onClick={() => void saveNow()}>Save this version now</button>
+          {msg && <p className="cc-export__msg" role="status">{msg}</p>}
+          {snaps && !snaps.length && <p className="cc-export__msg">No earlier versions yet.</p>}
           {snaps && snaps.length > 0 && (
-            <ul className="pb-history__list">
+            <ul className="cc-history__list">
               {snaps.map((s) => {
                 const d = day(s.at);
                 const head = d !== lastDay ? d : null;
                 lastDay = d;
                 return (
                   <li key={s.id}>
-                    {head && <span className="pb-section__title">{head}</span>}
-                    <div className="pb-history__row">
-                      <span className="pb-history__time">{time(s.at)}</span>
-                      <span className="pb-history__what">{summary(s)}</span>
+                    {head && <span className="cc-section__title">{head}</span>}
+                    <div className="cc-history__row">
+                      <span className="cc-history__time">{time(s.at)}</span>
+                      <span className="cc-history__what">{summary(s)}</span>
                       {confirm === s.id ? (
-                        <span className="pb-history__confirm">
-                          <button className="pb-history__go" onClick={() => void restore(s)}>Restore</button>
+                        <span className="cc-history__confirm">
+                          <button className="cc-history__go" onClick={() => void restore(s)}>Restore</button>
                           <button onClick={() => setConfirm(null)}>Cancel</button>
                         </span>
                       ) : (
@@ -87,7 +87,7 @@ export function HistoryMenu({ boardId }: { boardId: string }) {
               })}
             </ul>
           )}
-          <p className="pb-export__msg">Restoring changes the board on all your synced devices. Undo puts it back.</p>
+          <p className="cc-export__msg">Restoring changes the board on all your synced devices. Undo puts it back.</p>
         </div>
       )}
     </div>

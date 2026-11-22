@@ -32,8 +32,8 @@ export function SearchButton({ boardId }: { boardId: string }) {
   }, []);
   return (
     <>
-      <div className="pb-display">
-        <button className="pb-display__btn" aria-label="Search" title="Search (Ctrl+K)" onClick={() => setOpen(true)}>
+      <div className="cc-display">
+        <button className="cc-display__btn" aria-label="Search" title="Search (Ctrl+K)" onClick={() => setOpen(true)}>
           <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <circle cx="8.5" cy="8.5" r="5" /><path d="m12.5 12.5 4 4" />
           </svg>
@@ -88,30 +88,30 @@ function SearchPanel({ boardId, onClose }: { boardId: string; onClose: () => voi
 
   const boards = boardStore.getState().boards;
   return (
-    <div className="pb-search" data-no-canvas onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="pb-search__box" role="dialog" aria-label="Search all boards">
-        <div className="pb-search__field">
+    <div className="cc-search" data-no-canvas onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cc-search__box" role="dialog" aria-label="Search all boards">
+        <div className="cc-search__field">
           <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <circle cx="8.5" cy="8.5" r="5" /><path d="m12.5 12.5 4 4" />
           </svg>
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
             placeholder="Search notes, links, labels, areas…" aria-label="Search all boards"
-            role="combobox" aria-expanded={results.length > 0} aria-controls="pb-search-results" />
-          <button className="pb-search__close" onClick={onClose} aria-label="Close search">Close</button>
+            role="combobox" aria-expanded={results.length > 0} aria-controls="cc-search-results" />
+          <button className="cc-search__close" onClick={onClose} aria-label="Close search">Close</button>
         </div>
         {q.trim() && (
-          <ul className="pb-search__results" id="pb-search-results" role="listbox" ref={listRef}>
-            {!items && <li className="pb-search__empty">Looking…</li>}
-            {items && results.length === 0 && <li className="pb-search__empty">Nothing matches “{q.trim()}”.</li>}
+          <ul className="cc-search__results" id="cc-search-results" role="listbox" ref={listRef}>
+            {!items && <li className="cc-search__empty">Looking…</li>}
+            {items && results.length === 0 && <li className="cc-search__empty">Nothing matches “{q.trim()}”.</li>}
             {results.map((r, i) => (
               <li key={r.itemId} data-i={i} role="option" aria-selected={i === at}
                 onPointerEnter={() => setAt(i)} onClick={() => go(r)}>
-                <span className="pb-search__kind">{KIND[r.kind]}</span>
-                <span className="pb-search__text">
-                  <span className="pb-search__title">{r.title}</span>
-                  {r.snippet && <span className="pb-search__snippet">{r.snippet}</span>}
+                <span className="cc-search__kind">{KIND[r.kind]}</span>
+                <span className="cc-search__text">
+                  <span className="cc-search__title">{r.title}</span>
+                  {r.snippet && <span className="cc-search__snippet">{r.snippet}</span>}
                 </span>
-                <span className="pb-search__where">{r.boardId === boardId ? r.tabName : `${boards[r.boardId]?.name ?? ""} / ${r.tabName}`}</span>
+                <span className="cc-search__where">{r.boardId === boardId ? r.tabName : `${boards[r.boardId]?.name ?? ""} / ${r.tabName}`}</span>
               </li>
             ))}
           </ul>

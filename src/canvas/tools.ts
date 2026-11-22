@@ -1,3 +1,5 @@
+// settings saved under the old app name are carried over before any are read
+import "@/persist/rename";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { Camera, Nib, ShapeKind, TextFont, Vec } from "@/model/types";
@@ -32,8 +34,8 @@ function loadPref(k: string, d: string): string {
   try { return (typeof localStorage !== "undefined" && localStorage.getItem(k)) || d; } catch { return d; }
 }
 function savePref(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* ignore */ } }
-export const setFingerDraw = (v: "auto" | "on" | "off") => { toolStore.setState({ fingerDraw: v }); savePref("pb-finger-draw", v); };
-export const markPenSeen = () => { if (!toolStore.getState().penSeen) { toolStore.setState({ penSeen: true }); savePref("pb-pen-seen", "1"); } };
+export const setFingerDraw = (v: "auto" | "on" | "off") => { toolStore.setState({ fingerDraw: v }); savePref("cc-finger-draw", v); };
+export const markPenSeen = () => { if (!toolStore.getState().penSeen) { toolStore.setState({ penSeen: true }); savePref("cc-pen-seen", "1"); } };
 export const fingersDraw = () => { const s = toolStore.getState(); return s.fingerDraw === "on" || (s.fingerDraw === "auto" && !s.penSeen); };
 /**
  * Which tool a pointer uses: the pen's side button erases; fingers act as Select (moving and
@@ -67,7 +69,7 @@ export const toolStore = createStore<ToolState>(() => ({
   tool: "pen", penColor: "auto", penSize: 4, hlColor: "#b9d3ef", hlSize: 18, hlOpacity: 0.45,
   stickyColor: "#cfe6d4", stickyFont: "hand", shapeKind: "rect", shapeFill: null, shapeWidth: 2, shapeDash: false,
   penNib: "pen", autoShapes: false, textFont: "sans", textSize: 15, textColor: "auto",
-  fingerDraw: loadPref("pb-finger-draw", "auto") as "auto" | "on" | "off", penSeen: loadPref("pb-pen-seen", "") === "1",
+  fingerDraw: loadPref("cc-finger-draw", "auto") as "auto" | "on" | "off", penSeen: loadPref("cc-pen-seen", "") === "1",
 }));
 export const useToolStore = <T>(sel: (s: ToolState) => T): T => useStore(toolStore, sel);
 export const setTool = (tool: Tool) => { fingerFrom = null; toolStore.setState({ tool }); };

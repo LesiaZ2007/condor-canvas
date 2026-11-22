@@ -44,9 +44,15 @@ describe("board backup", () => {
     expect(arrow.kind === "arrow" && arrow.from).toEqual({ itemId: img.id });
   });
 
-  it("refuses files that aren't Puffin Board backups", () => {
+  it("refuses files that aren't Condor Canvas backups", () => {
     expect(() => unpackBoard({ hello: 1 }, () => "x")).toThrow(BackupError);
-    expect(() => unpackBoard({ format: "puffin-board", version: 99, board, tabs, items, blobs }, () => "x")).toThrow(/newer/);
+    expect(() => unpackBoard({ format: "condor-canvas", version: 99, board, tabs, items, blobs }, () => "x")).toThrow(/newer/);
+  });
+
+  it("backups made as Puffin Board, before the rename, still open", () => {
+    const old = { ...JSON.parse(JSON.stringify(packBoard(board, tabs, items, blobs))), format: "puffin-board" };
+    expect(packBoard(board, tabs, items, blobs).format).toBe("condor-canvas");
+    expect(unpackBoard(old, () => Math.random().toString(36)).board.name).toBe("Hoopoe");
   });
 
   it("drops items whose tab isn't in the file", () => {

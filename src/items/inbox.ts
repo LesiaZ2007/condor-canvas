@@ -32,4 +32,4 @@ export const addToInbox = (b: Board, entries: InboxEntry[]): Board =>
 export const removeFromInbox = (b: Board, id: string): Board =>
   ({ ...b, inbox: (b.inbox ?? []).filter((e) => e.id !== id) });
 
-export const LAST_BOARD_KEY = "pb-last-board";
+export const LAST_BOARD_KEY = "cc-last-board";

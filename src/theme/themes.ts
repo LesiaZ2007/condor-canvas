@@ -39,9 +39,9 @@ export const themes: Record<ThemeId, ThemeTokens> = {
 export function themeVars(id: ThemeId): Record<string, string> {
   const t = themes[id];
   return {
-    "--pb-bg": t.bg, "--pb-bar": t.bar, "--pb-dot": t.dot, "--pb-ink": t.ink, "--pb-muted": t.muted,
-    "--pb-card": t.card, "--pb-accent": t.accent, "--pb-pen": t.pen, "--pb-sticky": t.sticky,
-    "--pb-line": t.line, "--pb-shadow": t.shadow, "--pb-radius": `${t.radius}px`,
-    "--pb-heading": t.headingFont, "--pb-ui": t.uiFont,
+    "--cc-bg": t.bg, "--cc-bar": t.bar, "--cc-dot": t.dot, "--cc-ink": t.ink, "--cc-muted": t.muted,
+    "--cc-card": t.card, "--cc-accent": t.accent, "--cc-pen": t.pen, "--cc-sticky": t.sticky,
+    "--cc-line": t.line, "--cc-shadow": t.shadow, "--cc-radius": `${t.radius}px`,
+    "--cc-heading": t.headingFont, "--cc-ui": t.uiFont,
   };
 }

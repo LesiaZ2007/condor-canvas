@@ -1,5 +1,5 @@
 import { get, head, put } from "@vercel/blob";
-import { spaceFor, SyncError } from "@/server/syncDb";
+import { legacySpaceFor, spaceFor, SyncError } from "@/server/syncDb";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -7,12 +7,16 @@ export const maxDuration = 30;
 const KEY_RE = /^[\w-]{1,100}$/;
 const MAX_BYTES = 4_000_000;
 
-function pathFor(req: Request): string {
-  const space = spaceFor(req.headers.get("x-sync-code"));
+function keyOf(req: Request): string {
   const key = new URL(req.url).searchParams.get("key") ?? "";
   if (!KEY_RE.test(key)) throw new SyncError(400, "Bad picture key.");
-  return `pb/${space}/${key}`;
+  return key;
 }
+function pathFor(req: Request): string {
+  return `cc/${spaceFor(req.headers.get("x-sync-code"))}/${keyOf(req)}`;
+}
+/** Where a picture synced before the app was renamed is kept. */
+const legacyPathFor = (req: Request) => `pb/${legacySpaceFor(req.headers.get("x-sync-code"))}/${keyOf(req)}`;
 const fail = (e: unknown) => {
   const status = e instanceof SyncError ? e.status : 500;
   if (status === 500) console.error("sync picture failed", e);
@@ -36,7 +40,7 @@ export async function PUT(req: Request) {
 /** Returns one picture to a device that knows the sync code. */
 export async function GET(req: Request) {
   try {
-    const r = await get(pathFor(req), { access: "private" });
+    const r = (await get(pathFor(req), { access: "private" }).catch(() => null)) ?? (await get(legacyPathFor(req), { access: "private" }).catch(() => null));
     if (!r || !r.stream) return Response.json({ error: "Not found." }, { status: 404 });
     return new Response(r.stream, { headers: { "content-type": r.blob.contentType || "image/webp", "cache-control": "private, max-age=31536000, immutable" } });
   } catch (e) { return fail(e); }

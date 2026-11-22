@@ -16,18 +16,18 @@ export function ImageCard({ item }: { item: ImageItem }) {
   const frame = item.frame ?? "theme";
   const r = item.radius ?? undefined;
   const style: CSSProperties = {
-    ["--pb-frame" as string]: item.frameColor ?? undefined,
-    ["--pb-img-radius" as string]: r !== undefined ? `${r}px` : undefined,
+    ["--cc-frame" as string]: item.frameColor ?? undefined,
+    ["--cc-img-radius" as string]: r !== undefined ? `${r}px` : undefined,
   };
   return (
-    <div className={`pb-photo pb-photo--${frame}`} style={style}>
-      {src ? <img ref={imgRef} src={src} alt="" draggable={false} /> : <div className="pb-photo__wait" />}
+    <div className={`cc-photo cc-photo--${frame}`} style={style}>
+      {src ? <img ref={imgRef} src={src} alt="" draggable={false} /> : <div className="cc-photo__wait" />}
       {measured && box && (
-        <div className="pb-photo__marks" style={box}>
+        <div className="cc-photo__marks" style={box}>
           <MeasureMarks measures={item.measures!} scale={item.scale} natW={item.naturalW} natH={item.naturalH} />
         </div>
       )}
-      {taped && <span className="pb-tape" aria-hidden="true" />}
+      {taped && <span className="cc-tape" aria-hidden="true" />}
       <CardLabel item={item} />
     </div>
   );

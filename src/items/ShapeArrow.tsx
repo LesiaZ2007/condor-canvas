@@ -38,7 +38,7 @@ export function ArrowView({ item, hand }: { item: ArrowItem; hand: boolean }) {
   const [f, t] = arrowEnds(item, items);
   const { d, head } = arrowPath(f, t, item.id, hand);
   return (
-    <svg className="pb-arrow" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
+    <svg className="cc-arrow" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
       <path d={d} fill="none" stroke={paint(item.stroke)} strokeWidth={2} strokeLinecap="round" />
       <path d={head} fill="none" stroke={paint(item.stroke)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -67,7 +67,7 @@ registerTool("shape", {
     const end = ctx.toWorld(e);
     const kind = s.shapeKind;
     const r = { ...shapeRect(start, end, kind !== "line" && isShiftHeld()), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
-    if (kind === "area") { ctx.setPreview(<div className="pb-area pb-area--preview" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }} />); return; }
+    if (kind === "area") { ctx.setPreview(<div className="cc-area cc-area--preview" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }} />); return; }
     ctx.setPreview(
       <div style={{ position: "absolute", left: r.x, top: r.y, width: Math.abs(r.w), height: Math.abs(r.h) }}>
         <ShapeView item={{ id: "p", tabId: "", kind: "shape", shape: kind as ShapeKind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: 0, rot: 0, updatedAt: 0 }} />

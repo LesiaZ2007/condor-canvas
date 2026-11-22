@@ -3,7 +3,7 @@ import type { Board, Item, Tab } from "@/model/types";
 export const BACKUP_VERSION = 1;
 export type BlobData = { type: string; data: string }; // data: base64
 export type Backup = {
-  format: "puffin-board"; version: number; savedAt: number;
+  format: "condor-canvas" | "puffin-board"; version: number; savedAt: number;
   board: Board; tabs: Tab[]; items: Item[]; blobs: Record<string, BlobData>;
 };
 export class BackupError extends Error {}
@@ -20,16 +20,17 @@ export function blobKeysOf(board: Board, items: Item[]): string[] {
 }
 
 export function packBoard(board: Board, tabs: Tab[], items: Item[], blobs: Record<string, BlobData>): Backup {
-  return { format: "puffin-board", version: BACKUP_VERSION, savedAt: Date.now(), board, tabs, items, blobs };
+  return { format: "condor-canvas", version: BACKUP_VERSION, savedAt: Date.now(), board, tabs, items, blobs };
 }
 
 /** Reads a backup into a new board: fresh ids everywhere, so it never clashes with what's already here. */
 export function unpackBoard(raw: unknown, newId: () => string): { board: Board; tabs: Tab[]; items: Item[]; blobs: Record<string, BlobData> } {
   const f = raw as Partial<Backup> | null;
-  if (!f || f.format !== "puffin-board" || !f.board || !Array.isArray(f.tabs) || !Array.isArray(f.items)) {
-    throw new BackupError("That file isn't a Puffin Board backup.");
+  // "puffin-board": backups made before the app was renamed open too
+  if (!f || (f.format !== "condor-canvas" && f.format !== "puffin-board") || !f.board || !Array.isArray(f.tabs) || !Array.isArray(f.items)) {
+    throw new BackupError("That file isn't a Condor Canvas backup.");
   }
-  if ((f.version ?? 0) > BACKUP_VERSION) throw new BackupError("That backup was made by a newer Puffin Board. Reload the app and try again.");
+  if ((f.version ?? 0) > BACKUP_VERSION) throw new BackupError("That backup was made by a newer Condor Canvas. Reload the app and try again.");
   const boardId = newId();
   const tabMap = new Map(f.tabs.map((t) => [t.id, newId()]));
   const itemMap = new Map(f.items.filter((i) => tabMap.has(i.tabId)).map((i) => [i.id, newId()]));

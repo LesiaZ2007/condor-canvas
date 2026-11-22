@@ -14,7 +14,7 @@ export const reportSaveError = () => statusStore.setState({ status: "error" });
 const RETRY_MS = 5000;
 const isQuota = (e: unknown) => e instanceof DOMException && e.name === "QuotaExceededError";
 
-const JOURNAL = "pb-journal";
+const JOURNAL = "cc-journal";
 
 /** The journal always holds exactly the ops not yet confirmed written — never older ones. */
 function writeJournal(ops: Op[]): void {

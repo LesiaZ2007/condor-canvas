@@ -3,6 +3,7 @@ import { boardStore, deleteTab, hydrate } from "@/store/boardStore";
 import { openDb, loadAll, loadTabItems, type DbHandle } from "./db";
 import { replayJournal, startAutosave } from "./autosave";
 import { removeUnusedBlobs } from "./gc";
+import { migrateDatabases } from "./rename";
 import { historyBlobKeys } from "@/history/db";
 import { warmPaths } from "@/ink/pathCache";
 
@@ -17,6 +18,7 @@ export const getDb = () => db;
 export function initApp(): Promise<void> {
   if (!ready) {
     ready = (async () => {
+      await migrateDatabases(); // boards saved under the old app name come along
       db = await openDb();
       if (db) {
         await replayJournal(db);

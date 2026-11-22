@@ -3,14 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apply, boardStore, createBoard } from "@/store/boardStore";
 import { initApp } from "@/persist/bootstrap";
+import { migrateDatabases } from "@/persist/rename";
 import { addToInbox, entriesFromShare, LAST_BOARD_KEY, type Shared } from "@/items/inbox";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 
 /** Shares saved by the service worker (Android share sheet with files). */
-function takePending(): Promise<Shared[]> {
+async function takePending(): Promise<Shared[]> {
+  await migrateDatabases(); // shares saved under the old app name
   return new Promise((resolve) => {
     if (typeof indexedDB === "undefined") return resolve([]);
-    const req = indexedDB.open("puffin-share", 1);
+    const req = indexedDB.open("condor-share", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("pending", { keyPath: "id" });
     req.onerror = () => resolve([]);
     req.onsuccess = () => {
@@ -52,8 +54,8 @@ export default function SharePage() {
     })();
   }, [router]);
   return (
-    <ThemeProvider themeId="studio" className="pb-home">
-      <p className="pb-home__empty">{msg}</p>
+    <ThemeProvider themeId="studio" className="cc-home">
+      <p className="cc-home__empty">{msg}</p>
     </ThemeProvider>
   );
 }

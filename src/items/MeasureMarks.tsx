@@ -20,10 +20,10 @@ const pct = (p: Vec) => ({ left: `${p.x * 100}%`, top: `${p.y * 100}%` });
 /** Ruler lines and angles over a photo; fills its positioned parent exactly. */
 export function MeasureMarks({ measures, scale, natW, natH, picked, onPick }: Props) {
   return (
-    <div className="pb-measures" aria-hidden={!onPick}>
+    <div className="cc-measures" aria-hidden={!onPick}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
         {measures.map((m) => {
-          const cls = `pb-measures__line${m.id === picked ? " is-picked" : ""}`;
+          const cls = `cc-measures__line${m.id === picked ? " is-picked" : ""}`;
           return m.kind === "line" ? (
             <g key={m.id} className={cls}>
               <line x1={m.a.x * 100} y1={m.a.y * 100} x2={m.b.x * 100} y2={m.b.y * 100} />
@@ -36,14 +36,14 @@ export function MeasureMarks({ measures, scale, natW, natH, picked, onPick }: Pr
         })}
       </svg>
       {measures.flatMap((m) => (m.kind === "line" ? [m.a, m.b] : [m.a, m.v, m.b]).map((p, i) => (
-        <span key={`${m.id}-${i}`} className="pb-measures__dot" style={pct(p)} />
+        <span key={`${m.id}-${i}`} className="cc-measures__dot" style={pct(p)} />
       )))}
       {measures.map((m) => {
         const text = m.kind === "line" ? formatLength(lengthPx(m.a, m.b, natW, natH), scale) : formatAngle(angleDeg(m.a, m.v, m.b, natW, natH));
         const at = m.kind === "line" ? mid(m.a, m.b) : inside(m.a, m.v, m.b);
         const Tag = onPick ? "button" : "span";
         return (
-          <Tag key={m.id} className={`pb-measures__tag${m.kind === "angle" ? " pb-measures__tag--angle" : ""}${m.id === picked ? " is-picked" : ""}`}
+          <Tag key={m.id} className={`cc-measures__tag${m.kind === "angle" ? " cc-measures__tag--angle" : ""}${m.id === picked ? " is-picked" : ""}`}
             style={pct(at)} onClick={onPick ? () => onPick(m.id) : undefined}
             onPointerDown={onPick ? (e: React.PointerEvent) => e.stopPropagation() : undefined}>{text}</Tag>
         );

@@ -58,7 +58,7 @@ export const finishCurrentEdit = () => { const f = finisher; finisher = null; f?
  * highlighted (so the button always visibly does something).
  */
 export function formatWhileEditing(cmd: string, arg?: string): void {
-  const el = document.querySelector<HTMLElement>(".pb-note--editing");
+  const el = document.querySelector<HTMLElement>(".cc-note--editing");
   if (!el) return;
   const sel = window.getSelection();
   const inside = !!sel && sel.rangeCount > 0 && el.contains(sel.anchorNode);

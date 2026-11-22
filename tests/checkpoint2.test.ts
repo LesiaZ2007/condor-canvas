@@ -21,7 +21,7 @@ describe("journal is only for unsaved work", () => {
     document.dispatchEvent(Object.assign(new Event("visibilitychange")));
     window.dispatchEvent(new Event("pagehide"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(localStorage.getItem("pb-journal")).toBeNull();
+    expect(localStorage.getItem("cc-journal")).toBeNull();
     await a.stop();
   });
 
@@ -32,7 +32,7 @@ describe("journal is only for unsaved work", () => {
     apply([{ t: "put", item: sticky("s1", t) }]);
     window.dispatchEvent(new Event("pagehide"));
     window.dispatchEvent(new Event("pagehide"));
-    const ops = JSON.parse(localStorage.getItem("pb-journal")!);
+    const ops = JSON.parse(localStorage.getItem("cc-journal")!);
     expect(ops.filter((o: { item?: { id: string } }) => o.item?.id === "s1")).toHaveLength(1);
     block = false;
     void a.stop();
@@ -40,7 +40,7 @@ describe("journal is only for unsaved work", () => {
 
   it("a journal that can't be replayed doesn't stop the app from starting", async () => {
     vi.useRealTimers();
-    localStorage.setItem("pb-journal", JSON.stringify([{ t: "put", item: { notAnId: true } }]));
+    localStorage.setItem("cc-journal", JSON.stringify([{ t: "put", item: { notAnId: true } }]));
     const db = (await openDb(`r-${Math.random()}`))!;
     await expect(replayJournal(db)).resolves.toBeUndefined();
     expect(await loadTabItems(db, "x")).toEqual([]);
