@@ -7,6 +7,7 @@ import { apply } from "@/store/boardStore";
 import { registerTool, toolStore, type ToolHandler } from "@/canvas/tools";
 import { commitStroke } from "./chunker";
 import { strokePath } from "./render";
+import { paint } from "@/ui/colors";
 import { recognize } from "./recognize";
 
 const live = createStore<{ stroke: Stroke | null }>(() => ({ stroke: null }));
@@ -91,7 +92,7 @@ export function LiveInk() {
   if (!s) return null;
   return (
     <svg className={`pb-live ${s.highlighter ? "pb-hl" : ""}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", width: 1, height: 1 }}>
-      <path d={strokePath(s, false)} fill={s.color} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />
+      <path d={strokePath(s, false)} style={{ fill: paint(s.color) }} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />
     </svg>
   );
 }

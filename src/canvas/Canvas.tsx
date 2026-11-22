@@ -23,7 +23,7 @@ const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
 });
 
-export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines"; hand?: boolean; overlay?: ReactNode }) {
+export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines" | "none"; hand?: boolean; overlay?: ReactNode }) {
   const tab = useBoardStore((s) => s.tabs[tabId]);
   const itemsMap = useBoardStore((s) => s.items);
   const draft = useStore(editStore, (s) => s.draft);

@@ -4,18 +4,32 @@ import { newId } from "@/model/ids";
 import { apply, itemsForTab, nextZ, useBoardStore } from "@/store/boardStore";
 import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { arrowEnds, arrowPath, shapeRect } from "./arrows";
+import { bubblePath, shapePoints } from "./shapeGeometry";
+import { isShiftHeld } from "@/input/keys";
+import { paint } from "@/ui/colors";
 
 export function ShapeView({ item }: { item: ShapeItem }) {
-  const sw = 2;
-  return (
-    <svg width={item.w} height={item.h} style={{ overflow: "visible", display: "block" }}>
-      {item.shape === "rect" && <rect x={sw / 2} y={sw / 2} width={Math.max(0, item.w - sw)} height={Math.max(0, item.h - sw)} rx={3}
-        fill={item.fill ?? "none"} stroke={item.stroke} strokeWidth={sw} />}
-      {item.shape === "ellipse" && <ellipse cx={item.w / 2} cy={item.h / 2} rx={Math.max(0, item.w / 2 - sw / 2)} ry={Math.max(0, item.h / 2 - sw / 2)}
-        fill={item.fill ?? "none"} stroke={item.stroke} strokeWidth={sw} />}
-      {item.shape === "line" && <line x1={item.flip ? item.w : 0} y1={0} x2={item.flip ? 0 : item.w} y2={item.h} stroke={item.stroke} strokeWidth={sw} strokeLinecap="round" />}
-    </svg>
-  );
+  const sw = item.strokeWidth ?? 2;
+  const { w, h } = item;
+  const common = {
+    fill: item.fill ?? "none", stroke: paint(item.stroke), strokeWidth: sw, strokeLinejoin: "round" as const, strokeLinecap: "round" as const,
+    strokeDasharray: item.dash ? `${sw * 3} ${sw * 2.5}` : undefined, vectorEffect: "non-scaling-stroke" as const,
+  };
+  const inset = (pts: [number, number][]) => pts.map(([x, y]) => `${sw / 2 + x * (1 - sw / Math.max(w, 1))},${sw / 2 + y * (1 - sw / Math.max(h, 1))}`).join(" ");
+  let body;
+  switch (item.shape) {
+    case "rect": case "round":
+      body = <rect x={sw / 2} y={sw / 2} width={Math.max(0, w - sw)} height={Math.max(0, h - sw)} rx={item.shape === "round" ? Math.min(w, h) * 0.18 : 3} {...common} />; break;
+    case "ellipse":
+      body = <ellipse cx={w / 2} cy={h / 2} rx={Math.max(0, w / 2 - sw / 2)} ry={Math.max(0, h / 2 - sw / 2)} {...common} />; break;
+    case "line":
+      body = <line x1={item.flip ? w : 0} y1={0} x2={item.flip ? 0 : w} y2={h} {...common} fill="none" />; break;
+    case "bubble":
+      body = <path d={bubblePath(w, h)} {...common} />; break;
+    default:
+      body = <polygon points={inset(shapePoints(item.shape, w, h))} {...common} />;
+  }
+  return <svg width={w} height={h} style={{ overflow: "visible", display: "block" }}>{body}</svg>;
 }
 
 export function ArrowView({ item, hand }: { item: ArrowItem; hand: boolean }) {
@@ -24,18 +38,12 @@ export function ArrowView({ item, hand }: { item: ArrowItem; hand: boolean }) {
   const { d, head } = arrowPath(f, t, item.id, hand);
   return (
     <svg className="pb-arrow" style={{ position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible" }}>
-      <path d={d} fill="none" stroke={item.stroke} strokeWidth={2} strokeLinecap="round" />
-      <path d={head} fill="none" stroke={item.stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={paint(item.stroke)} strokeWidth={2} strokeLinecap="round" />
+      <path d={head} fill="none" stroke={paint(item.stroke)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-let shiftHeld = false;
-if (typeof window !== "undefined") {
-  window.addEventListener("keydown", (e) => { if (e.key === "Shift") shiftHeld = true; });
-  window.addEventListener("keyup", (e) => { if (e.key === "Shift") shiftHeld = false; });
-  window.addEventListener("blur", () => { shiftHeld = false; });
-}
 
 function attachable(tabId: string, p: Vec): Item | undefined {
   const items = itemsForTab(tabId);
@@ -56,10 +64,10 @@ registerTool("shape", {
     const s = toolStore.getState();
     const end = ctx.toWorld(e);
     const kind = s.shapeKind;
-    const r = { ...shapeRect(start, end, kind !== "line" && shiftHeld), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
+    const r = { ...shapeRect(start, end, kind !== "line" && isShiftHeld()), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
     ctx.setPreview(
       <div style={{ position: "absolute", left: r.x, top: r.y, width: Math.abs(r.w), height: Math.abs(r.h) }}>
-        <ShapeView item={{ id: "p", tabId: "", kind: "shape", shape: kind, stroke: s.penColor, fill: null, ...r, z: 0, rot: 0, updatedAt: 0 }} />
+        <ShapeView item={{ id: "p", tabId: "", kind: "shape", shape: kind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: 0, rot: 0, updatedAt: 0 }} />
       </div>,
     );
   },
@@ -69,10 +77,10 @@ registerTool("shape", {
     const s = toolStore.getState();
     const end = ctx.toWorld(e);
     const kind = s.shapeKind;
-    const r = { ...shapeRect(start, end, kind !== "line" && shiftHeld), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
+    const r = { ...shapeRect(start, end, kind !== "line" && isShiftHeld()), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
     start = null;
     if (Math.hypot(r.w, r.h) < 6) return;
-    apply([{ t: "put", item: { id: newId(), tabId: ctx.tabId, kind: "shape", shape: kind, stroke: s.penColor, fill: null, ...r, z: nextZ(ctx.tabId), rot: 0, updatedAt: 0 } }]);
+    apply([{ t: "put", item: { id: newId(), tabId: ctx.tabId, kind: "shape", shape: kind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: nextZ(ctx.tabId), rot: 0, updatedAt: 0 } }]);
   },
 });
 

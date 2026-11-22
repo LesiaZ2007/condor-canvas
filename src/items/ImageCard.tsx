@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { ImageItem } from "@/model/types";
 import { imageUrl } from "./blobs";
+import { CardLabel } from "./CardLabel";
 
 /** A printed photo: white border, soft shadow, sometimes a strip of tape. */
 export function ImageCard({ item }: { item: ImageItem }) {
@@ -12,7 +13,7 @@ export function ImageCard({ item }: { item: ImageItem }) {
     <div className="pb-photo">
       {src ? <img src={src} alt="" draggable={false} /> : <div className="pb-photo__wait" />}
       {taped && <span className="pb-tape" aria-hidden="true" />}
-      {item.label && <span className="pb-caption">{item.label}</span>}
+      <CardLabel item={item} />
     </div>
   );
 }

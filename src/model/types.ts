@@ -38,24 +38,28 @@ export type Stroke = {
   snapped?: boolean;
 };
 
-export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string };
-export type TextFont = "sans" | "serif" | "hand" | "mono";
-export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string };
+export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string; labelStyle?: LabelStyle };
+export type TextFont = "sans" | "serif" | "hand" | "mono" | "rounded" | "slab" | "elegant" | "print" | "typewriter";
+export type LabelStyle = { font?: TextFont; size?: number; color?: string; pos?: "below" | "above" | "tag"; bg?: string };
+export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string; bg?: string };
 export type Nib = "fine" | "pen" | "brush";
 export type StickyItem = ItemBase & { kind: "sticky"; text: string; color?: string; font?: "hand" | "type" };
 export type ShapeItem = ItemBase & {
   kind: "shape";
-  shape: "rect" | "ellipse" | "line";
+  shape: ShapeKind;
+  strokeWidth?: number;
+  dash?: boolean;
   stroke: string;
   fill: string | null;
   /** lines only: runs top-right → bottom-left instead of top-left → bottom-right */
   flip?: boolean;
 };
+export type ShapeKind = "rect" | "round" | "ellipse" | "line" | "triangle" | "diamond" | "hexagon" | "star" | "bubble";
 export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint; stroke: string };
 export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
 
 /** Phase 1: url only. Phase 2 fills title/description/snapshot. */
-export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string; label?: string };
+export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string; label?: string; labelStyle?: LabelStyle };
 
 export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem;
 export type ItemKind = Item["kind"];
@@ -65,6 +69,8 @@ export type Board = {
   name: string;
   themeId: ThemeId;
   tabOrder: string[];
+  grid?: "dots" | "lines" | "none";
+  tilt?: boolean;
   createdAt: number;
   updatedAt: number;
 };

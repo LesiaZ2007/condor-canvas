@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
-import type { Camera, Nib, TextFont, Vec } from "@/model/types";
+import type { Camera, Nib, ShapeKind, TextFont, Vec } from "@/model/types";
 import type { PointerLike } from "@/input/pointerRouter";
 
 export type Tool = "select" | "pen" | "highlighter" | "eraser" | "text" | "sticky" | "shape" | "arrow" | "image";
@@ -14,7 +14,10 @@ export type ToolState = {
   hlOpacity: number;
   stickyColor: string;
   stickyFont: "hand" | "type";
-  shapeKind: "rect" | "ellipse" | "line";
+  shapeKind: ShapeKind;
+  shapeFill: string | null;
+  shapeWidth: number;
+  shapeDash: boolean;
   penNib: Nib;
   autoShapes: boolean;
   textFont: TextFont;
@@ -23,9 +26,9 @@ export type ToolState = {
 };
 
 export const toolStore = createStore<ToolState>(() => ({
-  tool: "pen", penColor: "#24407a", penSize: 4, hlColor: "#b9d3ef", hlSize: 18, hlOpacity: 0.45,
-  stickyColor: "#cfe6d4", stickyFont: "hand", shapeKind: "rect",
-  penNib: "pen", autoShapes: false, textFont: "sans", textSize: 15, textColor: "#2e2a26",
+  tool: "pen", penColor: "auto", penSize: 4, hlColor: "#b9d3ef", hlSize: 18, hlOpacity: 0.45,
+  stickyColor: "#cfe6d4", stickyFont: "hand", shapeKind: "rect", shapeFill: null, shapeWidth: 2, shapeDash: false,
+  penNib: "pen", autoShapes: false, textFont: "sans", textSize: 15, textColor: "auto",
 }));
 export const useToolStore = <T>(sel: (s: ToolState) => T): T => useStore(toolStore, sel);
 export const setTool = (tool: Tool) => toolStore.setState({ tool });

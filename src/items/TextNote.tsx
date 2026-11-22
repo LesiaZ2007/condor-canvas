@@ -41,7 +41,7 @@ function useEditing(item: TextItem | StickyItem, initial: () => void) {
 export function TextNote({ item }: { item: TextItem }) {
   const html = blocksToHtml(item.doc);
   const { editing, el, session } = useEditing(item, () => { el.current!.innerHTML = html || "<p><br></p>"; });
-  const look = { fontSize: item.size ?? 15, color: item.color ?? undefined };
+  const look = { fontSize: item.size ?? 15, color: item.color && item.color !== "auto" ? item.color : undefined, background: item.bg ?? undefined, padding: item.bg ? "10px 12px" : undefined, borderRadius: item.bg ? "var(--pb-radius)" : undefined, boxShadow: item.bg ? "var(--pb-shadow)" : undefined };
   const cls = `pb-note pb-font-${item.font ?? "sans"}`;
   if (!editing) return <div className={cls} style={look} dangerouslySetInnerHTML={{ __html: html }} />;
   return (

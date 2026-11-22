@@ -1,7 +1,7 @@
 import type { ImageItem, Vec } from "@/model/types";
 import { newId } from "@/model/ids";
 import { apply, nextZ, type Op } from "@/store/boardStore";
-import { tiltFor } from "@/ui/format";
+
 
 export const MAX_EDGE = 2500;
 export const PLACE_W = 480;
@@ -59,7 +59,7 @@ export async function addImages(tabId: string, files: Blob[], at: Vec, deps: Ima
     const id = newId();
     const item: ImageItem = {
       id, tabId, kind: "image", blobKey: key, naturalW: size.w, naturalH: size.h,
-      x, y: at.y, w, h, z: z++, rot: tiltFor(id, 1.6), updatedAt: 0,
+      x, y: at.y, w, h, z: z++, rot: 0, updatedAt: 0,
     };
     ops.push({ t: "put", item });
     x += w + GAP;

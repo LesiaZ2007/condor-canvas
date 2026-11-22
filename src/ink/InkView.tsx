@@ -2,6 +2,7 @@
 import { memo } from "react";
 import type { InkChunk, Stroke } from "@/model/types";
 import { strokePath } from "./render";
+import { paint } from "@/ui/colors";
 
 const pathCache = new WeakMap<Stroke, string>();
 const pathOf = (s: Stroke) => {
@@ -15,7 +16,7 @@ export const InkView = memo(function InkView({ chunk }: { chunk: InkChunk }) {
   return (
     <svg className={hl ? "pb-hl" : undefined} width={chunk.w} height={chunk.h}
       viewBox={`${chunk.x} ${chunk.y} ${chunk.w} ${chunk.h}`} style={{ overflow: "visible", display: "block" }}>
-      {chunk.strokes.map((s) => <path key={s.id} d={pathOf(s)} fill={s.color} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />)}
+      {chunk.strokes.map((s) => <path key={s.id} d={pathOf(s)} style={{ fill: paint(s.color) }} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />)}
     </svg>
   );
 });

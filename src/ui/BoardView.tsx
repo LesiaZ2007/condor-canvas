@@ -44,7 +44,7 @@ export function BoardView({ boardId }: { boardId: string }) {
     <ThemeProvider themeId={board.themeId} className="pb-board">
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
-        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle} hand={themes[board.themeId].tilt}
+        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={board.grid ?? themes[board.themeId].gridStyle} hand={board.tilt ?? themes[board.themeId].tilt}
           overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
       )}
       <ContextMenu />

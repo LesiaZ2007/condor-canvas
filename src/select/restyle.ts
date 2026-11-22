@@ -1,4 +1,4 @@
-import type { InkChunk, Item, StickyItem, TextFont, TextItem } from "@/model/types";
+import type { InkChunk, Item, ShapeItem, StickyItem, TextFont, TextItem } from "@/model/types";
 import type { Op } from "@/store/boardStore";
 import { chunkBounds } from "@/ink/chunker";
 import type { Selection } from "./selection";
@@ -12,6 +12,11 @@ export type StylePatch = {
   textFont?: TextFont;
   textSize?: number;
   textColor?: string;
+  textBg?: string | null;
+  shapeStroke?: string;
+  shapeFill?: string | null;
+  shapeWidth?: number;
+  shapeDash?: boolean;
 };
 
 /** Applies a style change to whatever in the selection it fits: strokes take ink styles, stickies take sticky styles. */
@@ -20,7 +25,19 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
   const hasInk = p.inkColor !== undefined || p.inkSize !== undefined || p.hlOpacity !== undefined;
   const hasSticky = p.stickyColor !== undefined || p.stickyFont !== undefined;
 
-  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined) {
+  if (p.shapeStroke !== undefined || p.shapeFill !== undefined || p.shapeWidth !== undefined || p.shapeDash !== undefined) {
+    for (const id of sel.itemIds) {
+      const it = items[id];
+      if (it?.kind !== "shape") continue;
+      const next: ShapeItem = { ...it };
+      if (p.shapeStroke !== undefined) next.stroke = p.shapeStroke;
+      if (p.shapeFill !== undefined) next.fill = p.shapeFill;
+      if (p.shapeWidth !== undefined) next.strokeWidth = p.shapeWidth;
+      if (p.shapeDash !== undefined) next.dash = p.shapeDash;
+      ops.push({ t: "put", item: next });
+    }
+  }
+  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined || p.textBg !== undefined) {
     for (const id of sel.itemIds) {
       const it = items[id];
       if (it?.kind !== "text") continue;
@@ -28,6 +45,7 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
       if (p.textFont !== undefined) next.font = p.textFont;
       if (p.textSize !== undefined) next.size = p.textSize;
       if (p.textColor !== undefined) next.color = p.textColor;
+      if (p.textBg !== undefined) next.bg = p.textBg ?? undefined;
       ops.push({ t: "put", item: next });
     }
   }

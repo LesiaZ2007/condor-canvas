@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent as RPE } from "react";
-import { hexToHsv, hsvToHex, loadRecent, normalizeHex, pushRecent, saveRecent, type Hsv } from "./colors";
+import { hexToHsv, hsvToHex, loadRecent, normalizeHex, paint, pushRecent, saveRecent, type Hsv } from "./colors";
 
 /** Palette grid, recent colours, and a full picker: saturation/brightness square, hue strip, hex field. */
 export function ColorPicker({ palette, value, onPick }: { palette: string[]; value: string; onPick: (c: string) => void }) {
@@ -30,8 +30,8 @@ export function ColorPicker({ palette, value, onPick }: { palette: string[]; val
     <div className="pb-picker">
       <div className="pb-picker__grid">
         {palette.map((c) => (
-          <button key={c} className="pb-swatch" aria-label={`Colour ${c}`} aria-pressed={c === value}
-            style={{ ["--sw" as string]: c }} onClick={() => choose(c)} />
+          <button key={c} className="pb-swatch" aria-label={c === "auto" ? "Theme colour" : `Colour ${c}`} title={c === "auto" ? "Theme colour: follows the board theme" : undefined} aria-pressed={c === value}
+            style={{ ["--sw" as string]: paint(c) }} onClick={() => choose(c)} />
         ))}
         <button className="pb-swatch pb-swatch--more" aria-label="More colours" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       </div>
@@ -39,7 +39,7 @@ export function ColorPicker({ palette, value, onPick }: { palette: string[]; val
         <div className="pb-picker__recent" aria-label="Recent colours">
           {recent.map((c) => (
             <button key={c} className="pb-swatch pb-swatch--sm" aria-label={`Recent ${c}`} aria-pressed={c === value}
-              style={{ ["--sw" as string]: c }} onClick={() => choose(c)} />
+              style={{ ["--sw" as string]: paint(c) }} onClick={() => choose(c)} />
           ))}
         </div>
       )}

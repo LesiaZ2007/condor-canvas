@@ -2,6 +2,7 @@
 import { memo, type ReactNode } from "react";
 import type { Item } from "@/model/types";
 import { InkView } from "@/ink/InkView";
+import { tiltFor } from "@/ui/format";
 import { ImageCard } from "@/items/ImageCard";
 import { LinkCard } from "@/items/LinkCard";
 import { Sticky, TextNote } from "@/items/TextNote";
@@ -27,7 +28,7 @@ export const ItemView = memo(function ItemView({ item, hand = true }: { item: It
   }
   return (
     <div className={`pb-item pb-item--${item.kind}`} data-item-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: item.rot ? `${item.rot}deg` : undefined }}>
+      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: `${(item.rot || 0) + (hand && item.kind === "image" ? tiltFor(item.id, 1.6) : 0)}deg` }}>
       {body(item)}
     </div>
   );

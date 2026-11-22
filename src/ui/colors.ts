@@ -38,6 +38,7 @@ export function pushRecent(list: string[], c: string, max = 8): string[] {
  * Deliberately few oranges; earthy and cool tones carry most of it.
  */
 export const INK_PALETTE = [
+  "auto",
   // neutrals
   "#1f1d1b", "#4a4642", "#8a847c", "#ffffff",
   // deep inks
@@ -56,3 +57,7 @@ export function loadRecent(): string[] {
 export function saveRecent(list: string[]): void {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* ignore */ }
 }
+
+/** "auto" follows the board theme (pen ink on light boards, bright ink on the dark one). */
+export const AUTO = "auto";
+export const paint = (c: string | undefined | null, themed = "var(--pb-pen)") => (!c || c === AUTO ? themed : c);

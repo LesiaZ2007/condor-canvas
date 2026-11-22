@@ -9,6 +9,8 @@ import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { strokeBounds } from "@/ink/chunker";
 import { editStore } from "@/items/textEditing";
 import { arrowEnds } from "@/items/arrows";
+import { angleFromPointer, rotatable, rotateHandlePos } from "./rotate";
+import { isShiftHeld } from "@/input/keys";
 import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
@@ -62,7 +64,8 @@ const corner = (r: Rect, h: Handle): Vec => ({ x: h.includes("w") ? r.x : r.x + 
 const resizable = (sel: Selection) =>
   sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? boardStore.getState().items[sel.itemIds[0]] : undefined;
 
-let mode: "move" | "resize" | "lasso" | null = null;
+let mode: "move" | "resize" | "rotate" | "lasso" | null = null;
+const ROT_GAP = 30;
 let last: Vec = { x: 0, y: 0 };
 let handle: Handle = "se";
 let dragKey = "";
@@ -77,7 +80,11 @@ registerTool("select", {
     const items = boardStore.getState().items;
     last = p; dragKey = newId(); moved = false;
     const one = resizable(sel);
-    if (one) {
+    if (one && rotatable(one)) {
+      const rh = rotateHandlePos(one, ROT_GAP / ctx.camera.zoom);
+      if (Math.hypot(rh.x - p.x, rh.y - p.y) <= tol * 1.8) { mode = "rotate"; return; }
+    }
+    if (one && !one.rot) {
       const h = HANDLES.find((hd) => { const c = corner(one, hd); return Math.hypot(c.x - p.x, c.y - p.y) <= tol * 1.6; });
       if (h) { mode = "resize"; handle = h; return; }
     }
@@ -115,6 +122,13 @@ registerTool("select", {
       apply(ops, { mergeKey: dragKey });
       selStore.setState({ sel: remapRefs(st.sel, ops) });
       last = p; moved = true;
+      return;
+    }
+    if (mode === "rotate") {
+      const it = resizable(st.sel);
+      if (!it) return;
+      apply([{ t: "put", item: { ...it, rot: angleFromPointer(it, p, isShiftHeld()) } }], { mergeKey: dragKey });
+      moved = true;
       return;
     }
     if (mode === "resize") {
@@ -172,14 +186,20 @@ export function SelectionOverlay({ tabId, zoom }: { tabId: string; zoom: number 
   }, []);
 
   const b = selectionBounds(sel, items);
-  const one = b && sel.itemIds.length === 1 && sel.strokeRefs.length === 0;
+  const single = b && sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? items[sel.itemIds[0]] : undefined;
+  const turn = rotatable(single) ? single!.rot || 0 : 0;
   const pad = 4 / zoom;
   const hs = 10 / zoom;
   return (
     <>
       {b && (
-        <div className="pb-sel" style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: 1.5 / zoom }}>
-          {one && HANDLES.map((h) => (
+        <div className="pb-sel" style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: 1.5 / zoom, rotate: turn ? `${turn}deg` : undefined }}>
+          {rotatable(single) && (
+            <span className="pb-sel__rot" style={{ height: ROT_GAP / zoom, top: -(ROT_GAP / zoom) - pad, borderLeftWidth: 1.5 / zoom }}>
+              <span style={{ width: hs * 1.3, height: hs * 1.3, borderWidth: 1.5 / zoom, marginLeft: -(hs * 1.3) / 2 - 0.75 / zoom }} />
+            </span>
+          )}
+          {single && !turn && HANDLES.map((h) => (
             <span key={h} className="pb-sel__handle" style={{
               width: hs, height: hs, borderWidth: 1.5 / zoom,
               left: h.includes("w") ? -hs / 2 : undefined, right: h.includes("e") ? -hs / 2 : undefined,
