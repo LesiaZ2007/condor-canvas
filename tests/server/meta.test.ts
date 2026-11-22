@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMeta, frameableFrom, isPublicUrl, oembedFor } from "@/server/meta";
+import { parseMeta, frameableFrom, isPublicUrl, oembedFor, withFallbackImage, screenshotUrl, isShotPlaceholder } from "@/server/meta";
 
 const page = `<!doctype html><html><head>
   <title>Cams &amp; followers — Cabaret Mechanics</title>
@@ -38,6 +38,21 @@ describe("oembedFor", () => {
     expect(oembedFor("https://youtu.be/aqz-KE-bpKQ")).toBe("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://youtu.be/aqz-KE-bpKQ"));
     expect(oembedFor("https://vimeo.com/76979871")).toBe("https://vimeo.com/api/oembed.json?url=" + encodeURIComponent("https://vimeo.com/76979871"));
     expect(oembedFor("https://en.wikipedia.org/wiki/Hoopoe")).toBeNull();
+  });
+});
+
+describe("picture fallback", () => {
+  it("pages without a share picture get a screenshot of the page instead", () => {
+    const m = withFallbackImage({ title: "x" } as { title: string; image?: string }, "https://example.org/a?b=1");
+    expect(m.image).toBe(screenshotUrl("https://example.org/a?b=1"));
+    expect(m.image).toContain("s.wordpress.com/mshots/v1/" + encodeURIComponent("https://example.org/a?b=1"));
+  });
+  it("keeps the page's own picture when it has one", () => {
+    expect(withFallbackImage({ image: "https://e.org/p.jpg" }, "https://e.org").image).toBe("https://e.org/p.jpg");
+  });
+  it("recognises the screenshot service's 'still generating' placeholder", () => {
+    expect(isShotPlaceholder("image/gif", 3000)).toBe(true);
+    expect(isShotPlaceholder("image/jpeg", 90000)).toBe(false);
   });
 });
 

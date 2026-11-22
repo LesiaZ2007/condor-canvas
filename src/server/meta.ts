@@ -57,6 +57,16 @@ export function parseMeta(html: string, pageUrl: string): PageMeta {
   return out;
 }
 
+/** A free page screenshot (WordPress mShots, no key) for pages without a share picture or that block us. */
+export const screenshotUrl = (pageUrl: string) => `https://s.wordpress.com/mshots/v1/${encodeURIComponent(pageUrl)}?w=1200&h=630`;
+
+export function withFallbackImage<T extends PageMeta>(m: T, pageUrl: string): T {
+  return m.image ? m : { ...m, image: screenshotUrl(pageUrl) };
+}
+
+/** mShots answers with a small "generating…" GIF until the screenshot is ready. */
+export const isShotPlaceholder = (contentType: string, bytes: number) => contentType.includes("gif") || bytes < 8000;
+
 /** The provider's official title lookup for video links (their pages bury the title too deep). */
 export function oembedFor(url: string): string | null {
   let h: string;
