@@ -1,6 +1,7 @@
-import type { InkChunk, Item, ShapeItem, StickyItem, TextFont, TextItem } from "@/model/types";
+import type { ImageItem, InkChunk, Item, ShapeItem, StickyItem, TextFont, TextItem } from "@/model/types";
 import type { Op } from "@/store/boardStore";
 import { chunkBounds } from "@/ink/chunker";
+import { markAll } from "@/items/textDoc";
 import type { Selection } from "./selection";
 
 export type StylePatch = {
@@ -13,6 +14,11 @@ export type StylePatch = {
   textSize?: number;
   textColor?: string;
   textBg?: string | null;
+  textMark?: { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean };
+  textAlign?: "left" | "center" | "right";
+  imageFrame?: "print" | "none" | "line" | "polaroid";
+  imageFrameColor?: string;
+  imageRadius?: number;
   shapeStroke?: string;
   shapeFill?: string | null;
   shapeWidth?: number;
@@ -37,7 +43,7 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
       ops.push({ t: "put", item: next });
     }
   }
-  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined || p.textBg !== undefined) {
+  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined || p.textBg !== undefined || p.textMark || p.textAlign) {
     for (const id of sel.itemIds) {
       const it = items[id];
       if (it?.kind !== "text") continue;
@@ -46,6 +52,19 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
       if (p.textSize !== undefined) next.size = p.textSize;
       if (p.textColor !== undefined) next.color = p.textColor;
       if (p.textBg !== undefined) next.bg = p.textBg ?? undefined;
+      if (p.textMark) next.doc = markAll(next.doc, p.textMark);
+      if (p.textAlign) next.align = p.textAlign;
+      ops.push({ t: "put", item: next });
+    }
+  }
+  if (p.imageFrame !== undefined || p.imageFrameColor !== undefined || p.imageRadius !== undefined) {
+    for (const id of sel.itemIds) {
+      const it = items[id];
+      if (it?.kind !== "image") continue;
+      const next: ImageItem = { ...it };
+      if (p.imageFrame !== undefined) next.frame = p.imageFrame;
+      if (p.imageFrameColor !== undefined) next.frameColor = p.imageFrameColor;
+      if (p.imageRadius !== undefined) next.radius = p.imageRadius;
       ops.push({ t: "put", item: next });
     }
   }

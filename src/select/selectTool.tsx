@@ -17,9 +17,17 @@ import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
 } from "./selection";
 
-type SelState = { sel: Selection; lasso: Vec[] | null };
-export const selStore = createStore<SelState>(() => ({ sel: emptySelection(), lasso: null }));
-export const clearSelection = () => selStore.setState({ sel: emptySelection(), lasso: null });
+/** panel: which section of the floating selection bar is open (double-tap opens the main one). */
+type SelState = { sel: Selection; lasso: Vec[] | null; panel: string | null };
+export const selStore = createStore<SelState>(() => ({ sel: emptySelection(), lasso: null, panel: null }));
+const MAIN_PANEL: Partial<Record<string, string>> = { image: "border", link: "label", shape: "shape" };
+
+/** Double-tap: type into notes, or open the main options for anything else. */
+function openItem(id: string, kind: string | undefined): void {
+  if (kind === "text" || kind === "sticky") editStore.setState({ editingId: id });
+  else if (kind && MAIN_PANEL[kind]) selStore.setState({ panel: MAIN_PANEL[kind]! });
+}
+export const clearSelection = () => selStore.setState({ sel: emptySelection(), lasso: null, panel: null });
 export const isEmpty = (s: Selection) => s.itemIds.length === 0 && s.strokeRefs.length === 0;
 
 export function selectionBounds(sel: Selection, items: Record<string, Item>): Rect | null {
@@ -93,9 +101,7 @@ registerTool("select", {
     if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
       const id = sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? sel.itemIds[0] : "";
       const kind = id ? items[id]?.kind : undefined;
-      if ((kind === "text" || kind === "sticky") && lastTap.id === id && e.timeStamp - lastTap.t < 400) {
-        editStore.setState({ editingId: id }); mode = null; return;
-      }
+      if (id && lastTap.id === id && e.timeStamp - lastTap.t < 400) { openItem(id, kind); lastTap = { id: "", t: 0 }; mode = null; return; }
       lastTap = { id, t: e.timeStamp };
       mode = "move"; return;
     }
@@ -103,9 +109,7 @@ registerTool("select", {
     if (hit) {
       const id = hit.itemIds[0];
       const kind = id ? items[id]?.kind : undefined;
-      if (id && (kind === "text" || kind === "sticky") && lastTap.id === id && e.timeStamp - lastTap.t < 400) {
-        editStore.setState({ editingId: id }); mode = null; return;
-      }
+      if (id && lastTap.id === id && e.timeStamp - lastTap.t < 400) { openItem(id, kind); lastTap = { id: "", t: 0 }; mode = null; return; }
       lastTap = { id: id ?? "", t: e.timeStamp };
       selStore.setState({ sel: hit }); mode = "move"; return;
     }

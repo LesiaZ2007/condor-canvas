@@ -15,6 +15,7 @@ import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
 import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
 import { openMenu } from "@/ui/ContextMenu";
+import { SelectionBar } from "@/ui/SelectionBar";
 
 const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   pointerId: e.pointerId,
@@ -47,6 +48,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     node.style.backgroundSize = node.dataset.grid === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`;
     node.style.backgroundPosition = `${-c.x * c.zoom}px ${-c.y * c.zoom}px`;
     node.style.setProperty("--pb-grid-opacity", c.zoom < 0.35 ? "0" : "1");
+    w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
   }, []);
   const moveCamera = useCallback((fn: (c: Camera) => Camera) => {
     camRef.current = fn(camRef.current);
@@ -215,11 +217,12 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
         backgroundPosition: `${-live.x * live.zoom}px ${-live.y * live.zoom}px`,
         ["--pb-grid-opacity" as string]: gridOpacity,
       }}>
-      <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})` }}>
+      <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
         {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} />)}
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
+        <SelectionBar zoom={camera.zoom} cameraY={camera.y} viewH={size.h} />
         {preview}
       </div>
       {overlay}

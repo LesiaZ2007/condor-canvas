@@ -32,7 +32,7 @@ const HL_STRENGTH = [{ v: 0.3, label: "Soft" }, { v: 0.55, label: "Strong" }];
 const NIBS = [{ v: "fine" as const, label: "Fineliner" }, { v: "pen" as const, label: "Pen" }, { v: "brush" as const, label: "Brush" }];
 const PANEL_TOOLS: Tool[] = ["pen", "highlighter", "sticky", "shape", "text"];
 
-function Thickness({ value, min, max, step, color, opacity = 1, label = "Thickness", onChange }:
+export function Thickness({ value, min, max, step, color, opacity = 1, label = "Thickness", onChange }:
   { value: number; min: number; max: number; step: number; color: string; opacity?: number; label?: string; onChange: (v: number) => void }) {
   return (
     <div className="pb-popover__row pb-thick">
@@ -45,7 +45,7 @@ function Thickness({ value, min, max, step, color, opacity = 1, label = "Thickne
   );
 }
 
-function TextSize({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+export function TextSize({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <div className="pb-popover__row pb-thick">
       <span className="pb-thick__aa" aria-hidden="true" style={{ fontSize: Math.min(value, 30) }}>Aa</span>
@@ -55,7 +55,7 @@ function TextSize({ value, onChange }: { value: number; onChange: (v: number) =>
   );
 }
 
-function Segmented<T extends string | number>({ options, value, onPick, label }:
+export function Segmented<T extends string | number>({ options, value, onPick, label }:
   { options: { v: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return (
     <div className="pb-seg" role="radiogroup" aria-label={label}>
@@ -67,7 +67,7 @@ function Segmented<T extends string | number>({ options, value, onPick, label }:
   );
 }
 
-function StickySwatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+export function StickySwatches({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
     <div className="pb-popover__row">
       {STICKY_COLORS.map((c) => (
@@ -78,7 +78,7 @@ function StickySwatches({ value, onPick }: { value: string; onPick: (c: string) 
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return <div className="pb-section"><span className="pb-section__title">{title}</span>{children}</div>;
 }
 
@@ -89,59 +89,7 @@ function StylePanel({ tool }: { tool: Tool }) {
   const items = useBoardStore((s) => s.items);
   const set = (p: Partial<ToolState>) => toolStore.setState(p);
 
-  if (tool === "select") {
-    const picked = sel.itemIds.map((id) => items[id]).filter(Boolean);
-    const strokes = sel.strokeRefs.flatMap((r) => (items[r.chunkId] as InkChunk | undefined)?.strokes.filter((s) => s.id === r.strokeId) ?? []);
-    if (!picked.length && !strokes.length) return null;
-    const restyle = (p: StylePatch) => apply(restyleSelection(selStore.getState().sel, boardStore.getState().items, p));
-    const layer = (m: LayerMove) => apply(reorderLayers(selStore.getState().sel.itemIds, boardStore.getState().items, m));
-    const stroke = strokes[0];
-    const shape = picked.find((i): i is ShapeItem => i.kind === "shape");
-    const sticky = picked.find((i) => i.kind === "sticky");
-    const text = picked.find((i): i is TextItem => i.kind === "text");
-    const labelled = picked.length === 1 && (picked[0].kind === "link" || picked[0].kind === "image") ? picked[0] as LinkItem | ImageItem : null;
-    return (
-      <div className="pb-popover pb-popover--wide" role="dialog" aria-label="Selection style">
-        {stroke && (
-          <Section title="Ink">
-            <ColorPicker palette={stroke.highlighter ? HL_PALETTE : INK_PALETTE} value={stroke.color} onPick={(c) => restyle({ inkColor: c })} />
-            <Thickness value={stroke.size} min={stroke.highlighter ? 6 : 1} max={stroke.highlighter ? 40 : 16} step={0.5}
-              color={stroke.color} opacity={stroke.highlighter ? stroke.opacity ?? 0.45 : 1} onChange={(v) => restyle({ inkSize: v })} />
-          </Section>
-        )}
-        {text && (
-          <Section title="Text">
-            <FontPicker value={text.font ?? "sans"} onPick={(v) => restyle({ textFont: v })} />
-            <TextSize value={text.size ?? 15} onChange={(v) => restyle({ textSize: v })} />
-            <span className="pb-sub">Colour</span>
-            <ColorPicker palette={INK_PALETTE} value={text.color ?? "auto"} onPick={(c) => restyle({ textColor: c })} />
-            <span className="pb-sub">Background</span>
-            <FillPicker value={text.bg} onPick={(c) => restyle({ textBg: c })} />
-          </Section>
-        )}
-        {sticky?.kind === "sticky" && (
-          <Section title="Sticky note">
-            <StickySwatches value={sticky.color ?? STICKY_COLORS[0]} onPick={(c) => restyle({ stickyColor: c })} />
-            <Segmented label="Lettering" value={sticky.font ?? "hand"} onPick={(v) => restyle({ stickyFont: v })}
-              options={[{ v: "hand", label: "Handwritten" }, { v: "type", label: "Typed" }]} />
-          </Section>
-        )}
-        {shape && (
-          <ShapeStyle stroke={shape.stroke} fill={shape.fill} width={shape.strokeWidth ?? 2} dash={!!shape.dash} onChange={restyle} />
-        )}
-        {labelled && <LabelField key={labelled.id} item={labelled} />}
-        {picked.length === 1 && rotatable(picked[0]) && <Section title="Angle"><AngleControl id={picked[0].id} /></Section>}
-        {picked.length > 0 && (
-          <div className="pb-layers" role="group" aria-label="Layer">
-            <button onClick={() => layer("back")}>To back</button>
-            <button onClick={() => layer("backward")}>Backward</button>
-            <button onClick={() => layer("forward")}>Forward</button>
-            <button onClick={() => layer("front")}>To front</button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  if (tool === "select") return null; // selection options float next to the selection (SelectionBar)
 
   if (tool === "pen") return (
     <div className="pb-popover" role="dialog" aria-label="Pen options">
@@ -195,7 +143,7 @@ function StylePanel({ tool }: { tool: Tool }) {
 export const FILLS = ["#ffffff", "#f5f2ed", "#cfe6d4", "#cfe0f2", "#e2d6ef", "#f3e3b5", "#f5c6d8", "#2e2a26"];
 
 /** No background, or one of a few soft fills. */
-function FillPicker({ value, onPick, label = "Background" }: { value: string | null | undefined; onPick: (c: string | null) => void; label?: string }) {
+export function FillPicker({ value, onPick, label = "Background" }: { value: string | null | undefined; onPick: (c: string | null) => void; label?: string }) {
   return (
     <div className="pb-popover__row pb-fill" role="radiogroup" aria-label={label}>
       <button role="radio" aria-checked={!value} className="pb-swatch pb-swatch--none" aria-label="No background" onClick={() => onPick(null)} />
@@ -231,7 +179,7 @@ function ShapeGrid({ value, onPick }: { value: ShapeKind; onPick: (v: ShapeKind)
   );
 }
 
-function ShapeStyle({ stroke, fill, width, dash, onChange }:
+export function ShapeStyle({ stroke, fill, width, dash, onChange }:
   { stroke: string; fill: string | null; width: number; dash: boolean; onChange: (p: StylePatch) => void }) {
   return (
     <>
@@ -246,7 +194,7 @@ function ShapeStyle({ stroke, fill, width, dash, onChange }:
   );
 }
 
-function AngleControl({ id }: { id: string }) {
+export function AngleControl({ id }: { id: string }) {
   const it = useBoardStore((s) => s.items[id]);
   if (!it) return null;
   const set = (rot: number) => apply([{ t: "put", item: { ...boardStore.getState().items[id], rot } }], { mergeKey: `rot:${id}` });
@@ -262,7 +210,7 @@ function AngleControl({ id }: { id: string }) {
 
 const LABEL_POS =[{ v: "below" as const, label: "Below" }, { v: "above" as const, label: "Above" }, { v: "tag" as const, label: "Tag" }];
 
-function LabelField({ item }: { item: LinkItem | ImageItem }) {
+export function LabelField({ item }: { item: LinkItem | ImageItem }) {
   const [v, setV] = useState(item.label ?? "");
   const live = useBoardStore((s) => s.items[item.id]) as LinkItem | ImageItem | undefined;
   const style: LabelStyle = live?.labelStyle ?? {};

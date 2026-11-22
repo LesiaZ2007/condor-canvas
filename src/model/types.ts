@@ -18,7 +18,7 @@ export type ItemBase = {
   updatedAt: number;
 };
 
-export type TextSpan = { text: string; bold?: boolean };
+export type TextSpan = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean };
 export type TextBlock = { type: "h" | "p" | "li"; spans: TextSpan[] };
 
 export type Endpoint = { itemId: string } | { point: Vec };
@@ -38,10 +38,11 @@ export type Stroke = {
   snapped?: boolean;
 };
 
-export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string; labelStyle?: LabelStyle };
+export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string; labelStyle?: LabelStyle;
+  frame?: "print" | "none" | "line" | "polaroid"; frameColor?: string; radius?: number };
 export type TextFont = "sans" | "serif" | "hand" | "mono" | "rounded" | "slab" | "elegant" | "print" | "typewriter";
 export type LabelStyle = { font?: TextFont; size?: number; color?: string; pos?: "below" | "above" | "tag"; bg?: string };
-export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string; bg?: string };
+export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string; bg?: string; align?: "left" | "center" | "right" };
 export type Nib = "fine" | "pen" | "brush";
 export type StickyItem = ItemBase & { kind: "sticky"; text: string; color?: string; font?: "hand" | "type" };
 export type ShapeItem = ItemBase & {

@@ -17,6 +17,15 @@ describe("textDoc", () => {
     const blocks = [{ type: "p" as const, spans: [{ text: "keep the " }, { text: "follower", bold: true }, { text: " light" }] }];
     expect(parseEditable(el(blocksToHtml(blocks)))).toEqual(blocks);
   });
+  it("italic, underline and strikethrough survive a round trip", () => {
+    const blocks = [{ type: "p" as const, spans: [{ text: "a", italic: true }, { text: "b", underline: true }, { text: "c", strike: true }, { text: "d", bold: true, italic: true }] }];
+    expect(parseEditable(el(blocksToHtml(blocks)))).toEqual(blocks);
+  });
+  it("reads <em>, <u> and <s> from pasted or edited html", () => {
+    expect(parseEditable(el("<div><em>x</em><u>y</u><s>z</s></div>"))).toEqual([
+      { type: "p", spans: [{ text: "x", italic: true }, { text: "y", underline: true }, { text: "z", strike: true }] },
+    ]);
+  });
   it("headings and lists round trip", () => {
     const blocks = [{ type: "h" as const, spans: [{ text: "Cams" }] }, { type: "li" as const, spans: [{ text: "a" }] }, { type: "li" as const, spans: [{ text: "b" }] }];
     expect(parseEditable(el(blocksToHtml(blocks)))).toEqual(blocks);

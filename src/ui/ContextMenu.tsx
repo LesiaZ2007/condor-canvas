@@ -37,7 +37,8 @@ function canvasEntries(m: Extract<Menu, { kind: "canvas" }>): Entry[] {
   const out: Entry[] = [];
   if (one?.kind === "text" || one?.kind === "sticky") out.push({ label: "Edit text", run: () => editStore.setState({ editingId: one.id }) });
   if (one?.kind === "link") out.push({ label: "Open link", run: () => window.open(one.url, "_blank", "noopener,noreferrer") });
-  if (one?.kind === "link" || one?.kind === "image") out.push({ label: one.label ? "Edit label" : "Add label", run: () => setTool("select") });
+  if (one?.kind === "link" || one?.kind === "image") out.push({ label: one.label ? "Edit label" : "Add label", run: () => { setTool("select"); selStore.setState({ panel: "label" }); } });
+  if (one?.kind === "image") out.push({ label: "Border…", run: () => { setTool("select"); selStore.setState({ panel: "border" }); } });
   if (out.length) out.push("sep");
   out.push(
     { label: "Copy", hint: "Ctrl+C", run: () => void copySelection(false) },
