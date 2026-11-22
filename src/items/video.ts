@@ -6,15 +6,20 @@ export function videoInfo(url: string): VideoInfo | null {
   const host = u.hostname.replace(/^(www|m)\./, "");
   const t = u.searchParams.get("t") ?? u.searchParams.get("start");
   const start = t ? parseInt(t, 10) || undefined : undefined;
+  // YouTube ids are exactly 11 letters, digits, - or _; anything else stays an ordinary link.
+  const ytId = (s: string | null | undefined) => (s && /^[\w-]{11}$/.test(s) ? s : null);
   if (host === "youtu.be") {
-    const id = u.pathname.slice(1).split("/")[0];
+    const id = ytId(u.pathname.slice(1).split("/")[0]);
     return id ? { provider: "youtube", id, start } : null;
   }
   if (host === "youtube.com" || host === "youtube-nocookie.com") {
-    const v = u.searchParams.get("v");
-    if (v) return { provider: "youtube", id: v, start };
-    const m = /^\/(shorts|embed|live)\/([\w-]+)/.exec(u.pathname);
-    return m ? { provider: "youtube", id: m[2], start, ...(m[1] === "shorts" ? { vertical: true } : {}) } : null;
+    if (u.searchParams.has("v")) {
+      const v = ytId(u.searchParams.get("v"));
+      return v ? { provider: "youtube", id: v, start } : null;
+    }
+    const m = /^\/(shorts|embed|live)\/([^/?#]+)/.exec(u.pathname);
+    const id = ytId(m?.[2]);
+    return m && id ? { provider: "youtube", id, start, ...(m[1] === "shorts" ? { vertical: true } : {}) } : null;
   }
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const m = /(\d{6,})/.exec(u.pathname);

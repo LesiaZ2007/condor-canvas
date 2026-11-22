@@ -102,3 +102,9 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
   }
   return ops;
 }
+
+/** Changes from one control on one selection merge into a single undo step until the pointer lifts. */
+export function restyleMergeKey(sel: Selection, p: StylePatch): string {
+  const who = [...sel.itemIds, ...sel.strokeRefs.map((r) => `${r.chunkId}/${r.strokeId}`)].sort().join(",");
+  return `restyle:${Object.keys(p).sort().join("+")}:${who}`;
+}

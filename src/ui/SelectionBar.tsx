@@ -5,10 +5,10 @@ import { openMeasure } from "./MeasureDialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { FrameItem, ImageItem, InkChunk, LinkItem, ShapeItem, TextItem } from "@/model/types";
-import { apply, boardStore, useBoardStore } from "@/store/boardStore";
+import { apply, boardStore, useBoardStore, sealHistory } from "@/store/boardStore";
 import { useToolStore } from "@/canvas/tools";
 import { openPanel, selKey, selStore, selectionBounds } from "@/select/selectTool";
-import { restyleSelection, type StylePatch } from "@/select/restyle";
+import { restyleMergeKey, restyleSelection, type StylePatch } from "@/select/restyle";
 import { reorderLayers, type LayerMove } from "@/select/layers";
 import { deleteSelection } from "@/select/selection";
 import { rotatable } from "@/select/rotate";
@@ -106,7 +106,7 @@ function sectionsFor(sel: Selection, editing: boolean): SectionDef[] {
   const items = boardStore.getState().items;
   const picked = sel.itemIds.map((id) => items[id]).filter(Boolean);
   const strokes = sel.strokeRefs.flatMap((r) => (items[r.chunkId] as InkChunk | undefined)?.strokes.filter((s) => s.id === r.strokeId) ?? []);
-  const restyle = (p: StylePatch) => apply(restyleSelection(sel, boardStore.getState().items, p));
+  const restyle = (p: StylePatch) => apply(restyleSelection(sel, boardStore.getState().items, p), { mergeKey: restyleMergeKey(sel, p) });
   const layer = (m: LayerMove) => apply(reorderLayers(selStore.getState().sel.itemIds, boardStore.getState().items, m));
   const stroke = strokes[0];
   const text = picked.find((i): i is TextItem => i.kind === "text");
@@ -169,6 +169,8 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const editing = useStore(editStore, (s) => s.editingId);
   const panel = useStore(selStore, (s) => s.panel);
   const panelFor = useStore(selStore, (s) => s.panelFor);
+  // a slider or colour drag is one undo step: close it when the pointer lifts
+  useEffect(() => { const up = () => sealHistory(); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
   // a panel only belongs to the selection it was opened for
   // While typing in a text note the bar shows that note's text menu (same menu as when it is selected).
   const editingText = !!editing && items[editing]?.kind === "text";

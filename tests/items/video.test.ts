@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { videoInfo, videoSize, thumbUrl, VIDEO_BAR } from "@/items/video";
 import { linkItem } from "@/input/paste";
 
+describe("malformed YouTube links stay ordinary links", () => {
+  it("ids must be 11 letters, digits, - or _", () => {
+    expect(videoInfo("https://youtu.be/abc")).toBeNull();
+    expect(videoInfo("https://www.youtube.com/watch?v=dQw4w9WgXcQ%22onload")).toBeNull();
+    expect(videoInfo("https://www.youtube.com/watch?v=" + "x".repeat(40))).toBeNull();
+    expect(videoInfo("https://www.youtube.com/shorts/short")).toBeNull();
+    expect(videoInfo("https://youtu.be/dQw4w9WgXcQ")).toMatchObject({ id: "dQw4w9WgXcQ" });
+    expect(videoInfo("https://www.youtube.com/shorts/aBc-_12345Z")).toMatchObject({ id: "aBc-_12345Z", vertical: true });
+  });
+});
+
 describe("videoInfo", () => {
   it.each([
     ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"],
