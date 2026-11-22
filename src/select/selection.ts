@@ -1,4 +1,5 @@
-import type { InkChunk, Item, Stroke, Vec } from "@/model/types";
+import type { Endpoint, InkChunk, Item, Stroke, Vec } from "@/model/types";
+import { detachArrows } from "@/items/arrows";
 import { newId } from "@/model/ids";
 import type { Op } from "@/store/boardStore";
 import { chunkBounds } from "@/ink/chunker";
@@ -46,7 +47,11 @@ export function moveSelection(sel: Selection, dx: number, dy: number, items: Rec
   const ops: Op[] = [];
   for (const id of sel.itemIds) {
     const it = items[id];
-    if (it) ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy } });
+    if (!it) continue;
+    if (it.kind === "arrow") {
+      const sh = (e: Endpoint): Endpoint => ("point" in e ? { point: { x: e.point.x + dx, y: e.point.y + dy } } : e);
+      ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy, from: sh(it.from), to: sh(it.to) } });
+    } else ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy } });
   }
   if (sel.strokeRefs.length === 0) return ops;
   const byChunk = new Map<string, Set<string>>();
@@ -101,7 +106,10 @@ export function resizeItem<T extends Item>(item: T, handle: Handle, pt: Vec, kee
 }
 
 export function deleteSelection(sel: Selection, items: Record<string, Item>): Op[] {
-  const ops: Op[] = sel.itemIds.filter((id) => items[id]).map((id) => ({ t: "del", id }));
+  const ops: Op[] = [
+    ...detachArrows(new Set(sel.itemIds), items),
+    ...sel.itemIds.filter((id) => items[id]).map((id): Op => ({ t: "del", id })),
+  ];
   const byChunk = new Map<string, Set<string>>();
   for (const r of sel.strokeRefs) {
     if (!byChunk.has(r.chunkId)) byChunk.set(r.chunkId, new Set());

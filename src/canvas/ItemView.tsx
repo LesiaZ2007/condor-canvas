@@ -6,6 +6,7 @@ import { ImageCard } from "@/items/ImageCard";
 import { LinkCard } from "@/items/LinkCard";
 import { Sticky, TextNote } from "@/items/TextNote";
 import "@/items/noteTools";
+import { ArrowView, ShapeView } from "@/items/ShapeArrow";
 
 function body(item: Item): ReactNode {
   switch (item.kind) {
@@ -14,12 +15,16 @@ function body(item: Item): ReactNode {
     case "link": return <LinkCard item={item} />;
     case "text": return <TextNote item={item} />;
     case "sticky": return <Sticky item={item} />;
+    case "shape": return <ShapeView item={item} />;
     default: return null;
   }
 }
 
 /** Positions an item in world space and renders its kind. */
-export const ItemView = memo(function ItemView({ item }: { item: Item; zoom: number }) {
+export const ItemView = memo(function ItemView({ item, hand = true }: { item: Item; zoom: number; hand?: boolean }) {
+  if (item.kind === "arrow") {
+    return <div className="pb-item pb-item--arrow" data-item-id={item.id} style={{ left: 0, top: 0, zIndex: item.z }}><ArrowView item={item} hand={hand} /></div>;
+  }
   return (
     <div className={`pb-item pb-item--${item.kind}`} data-item-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: item.rot ? `${item.rot}deg` : undefined }}>

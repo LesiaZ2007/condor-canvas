@@ -8,6 +8,7 @@ import { apply, boardStore, itemsForTab, sealHistory, useBoardStore } from "@/st
 import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { strokeBounds } from "@/ink/chunker";
 import { editStore } from "@/items/textEditing";
+import { arrowEnds } from "@/items/arrows";
 import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
@@ -20,7 +21,13 @@ export const isEmpty = (s: Selection) => s.itemIds.length === 0 && s.strokeRefs.
 
 export function selectionBounds(sel: Selection, items: Record<string, Item>): Rect | null {
   const rs: Rect[] = [];
-  for (const id of sel.itemIds) { const it = items[id]; if (it) rs.push(it); }
+  for (const id of sel.itemIds) {
+    const it = items[id];
+    if (it?.kind === "arrow") {
+      const [f, t] = arrowEnds(it, items);
+      rs.push({ x: Math.min(f.x, t.x), y: Math.min(f.y, t.y), w: Math.abs(t.x - f.x), h: Math.abs(t.y - f.y) });
+    } else if (it) rs.push(it);
+  }
   for (const r of sel.strokeRefs) {
     const c = items[r.chunkId] as InkChunk | undefined;
     const s = c?.strokes.find((x) => x.id === r.strokeId);
@@ -38,6 +45,11 @@ function hitTest(tabId: string, p: Vec, tol: number): Selection | null {
     if (it.kind === "ink") {
       const s = [...it.strokes].reverse().find((st) => strokeHit(st, p, tol));
       if (s) return { itemIds: [], strokeRefs: [{ chunkId: it.id, strokeId: s.id }] };
+    } else if (it.kind === "arrow") {
+      const [f, t] = arrowEnds(it, boardStore.getState().items);
+      if (strokeHit({ id: "", color: "", size: 2, highlighter: false, points: [[f.x, f.y, 0], [t.x, t.y, 0]] }, p, tol * 1.5)) {
+        return { itemIds: [it.id], strokeRefs: [] };
+      }
     } else if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) {
       return { itemIds: [it.id], strokeRefs: [] };
     }

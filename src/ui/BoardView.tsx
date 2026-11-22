@@ -42,7 +42,7 @@ export function BoardView({ boardId }: { boardId: string }) {
     <ThemeProvider themeId={board.themeId} className="pb-board">
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
-        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle}
+        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle} hand={themes[board.themeId].tilt}
           overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
       )}
       <input ref={fileInput} type="file" accept="image/*" multiple hidden

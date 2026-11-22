@@ -22,7 +22,7 @@ const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
 });
 
-export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle: "dots" | "lines"; overlay?: ReactNode }) {
+export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines"; hand?: boolean; overlay?: ReactNode }) {
   const tab = useBoardStore((s) => s.tabs[tabId]);
   const itemsMap = useBoardStore((s) => s.items);
   const draft = useStore(editStore, (s) => s.draft);
@@ -156,7 +156,10 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
   usePasteAndDrop(tabId, el, clientToWorld);
 
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
-  const shown = visibleItems(items, viewportWorldRect(camera, size.w, size.h));
+  // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
+  const view = viewportWorldRect(camera, size.w, size.h);
+  const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view));
+  const shown = items.filter((i) => i.kind === "arrow" || inView.has(i));
   const g = 22 * camera.zoom;
   const gridOpacity = camera.zoom < 0.35 ? 0 : 1;
 
@@ -168,7 +171,7 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
         ["--pb-grid-opacity" as string]: gridOpacity,
       }}>
       <div className="pb-world" style={{ transform: `translate(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px) scale(${camera.zoom})` }}>
-        {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} />)}
+        {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} hand={hand} />)}
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} zoom={camera.zoom} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />

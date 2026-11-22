@@ -29,7 +29,7 @@ export const STICKY_COLORS = [
   { c: "#e2d6ef", name: "Lilac" }, { c: "#ecdcc0", name: "Sand" }, { c: "#ffffff", name: "Paper" },
 ];
 const HL_STRENGTH = [{ v: 0.3, label: "Soft" }, { v: 0.55, label: "Strong" }];
-const PANEL_TOOLS: Tool[] = ["pen", "highlighter", "sticky"];
+const PANEL_TOOLS: Tool[] = ["pen", "highlighter", "sticky", "shape"];
 
 function Swatches({ colors, value, onPick, custom = true }: { colors: string[]; value: string; onPick: (c: string) => void; custom?: boolean }) {
   const isCustom = !colors.includes(value);
@@ -119,6 +119,13 @@ function StylePanel({ tool }: { tool: Tool }) {
       <Swatches colors={HL_COLORS} value={st.hlColor} onPick={(c) => set({ hlColor: c })} />
       <Thickness value={st.hlSize} min={6} max={40} step={1} color={st.hlColor} opacity={st.hlOpacity} onChange={(v) => set({ hlSize: v })} />
       <Segmented label="Strength" value={st.hlOpacity} options={HL_STRENGTH} onPick={(v) => set({ hlOpacity: v })} />
+    </div>
+  );
+  if (tool === "shape") return (
+    <div className="pb-popover" role="dialog" aria-label="Shape options">
+      <Segmented label="Shape" value={st.shapeKind} onPick={(v) => set({ shapeKind: v })}
+        options={[{ v: "rect", label: "Rectangle" }, { v: "ellipse", label: "Ellipse" }, { v: "line", label: "Line" }]} />
+      <Swatches colors={PEN_COLORS} value={st.penColor} onPick={(c) => set({ penColor: c })} />
     </div>
   );
   if (tool === "sticky") return (

@@ -42,6 +42,8 @@ export type ShapeItem = ItemBase & {
   shape: "rect" | "ellipse" | "line";
   stroke: string;
   fill: string | null;
+  /** lines only: runs top-right → bottom-left instead of top-left → bottom-right */
+  flip?: boolean;
 };
 export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint; stroke: string };
 export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
