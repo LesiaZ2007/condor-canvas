@@ -1,0 +1,238 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { setPointerWorld, setViewCenter } from "./view";
+import { usePasteAndDrop } from "@/input/usePaste";
+import { useStore } from "zustand";
+import { consumeTapEndedEdit, editStore, markTapEndedEdit } from "@/items/textEditing";
+import type { Camera, Item } from "@/model/types";
+import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
+import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
+import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
+import { visibleItems } from "./culling";
+import { wheelAction } from "./wheel";
+import { isTyping } from "@/input/typing";
+import { toolHandler, toolStore, type ToolContext } from "./tools";
+import { ItemView } from "./ItemView";
+import { LiveInk } from "@/ink/penTool";
+import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
+import { openMenu } from "@/ui/ContextMenu";
+import { SelectionBar } from "@/ui/SelectionBar";
+
+const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
+  pointerId: e.pointerId,
+  pointerType: (e.pointerType === "pen" || e.pointerType === "touch" ? e.pointerType : "mouse"),
+  x: e.clientX - rect.left, y: e.clientY - rect.top,
+  pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
+});
+
+export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines" | "none"; hand?: boolean; overlay?: ReactNode }) {
+  const tab = useBoardStore((s) => s.tabs[tabId]);
+  const itemsMap = useBoardStore((s) => s.items);
+  const draft = useStore(editStore, (s) => s.draft);
+  const activeTool = useStore(toolStore, (s) => s.tool);
+  const [camera, setCamera] = useState<Camera>(() => tab?.camera ?? { x: 0, y: 0, zoom: 1 });
+  const [size, setSize] = useState({ w: 1200, h: 800 });
+  const [preview, setPreview] = useState<ReactNode>(null);
+  const el = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  // The live camera lives in a ref and is painted straight onto the DOM every frame;
+  // React state follows ~8 times a second, only to update which items are drawn.
+  const camRef = useRef(camera);
+  const raf = useRef(0);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const paint = useCallback(() => {
+    raf.current = 0;
+    const c = camRef.current, node = el.current, w = world.current;
+    if (!node || !w) return;
+    w.style.transform = `translate(${-c.x * c.zoom}px, ${-c.y * c.zoom}px) scale(${c.zoom})`;
+    const g = 22 * c.zoom;
+    node.style.backgroundSize = node.dataset.grid === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`;
+    node.style.backgroundPosition = `${-c.x * c.zoom}px ${-c.y * c.zoom}px`;
+    node.style.setProperty("--pb-grid-opacity", c.zoom < 0.35 ? "0" : "1");
+    w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
+  }, []);
+  const moveCamera = useCallback((fn: (c: Camera) => Camera) => {
+    camRef.current = fn(camRef.current);
+    if (!raf.current) raf.current = requestAnimationFrame(paint);
+    if (!syncTimer.current) syncTimer.current = setTimeout(() => { syncTimer.current = null; setCamera(camRef.current); }, 120);
+  }, [paint]);
+  useEffect(() => () => { cancelAnimationFrame(raf.current); if (syncTimer.current) clearTimeout(syncTimer.current); }, []);
+
+  // Switch tabs: take that tab's saved camera.
+  useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) { camRef.current = c; setCamera(c); } }, [tabId]);
+
+  // Save camera to the tab, debounced, not undoable; flushed when the canvas goes away.
+  const saveCamera = useRef(() => {});
+  saveCamera.current = () => {
+    const t = boardStore.getState().tabs[tabId];
+    const c = camRef.current;
+    if (t && (t.camera.x !== c.x || t.camera.y !== c.y || t.camera.zoom !== c.zoom)) {
+      apply([{ t: "putTab", tab: { ...t, camera: c } }], { undoable: false });
+    }
+  };
+  useEffect(() => {
+    const id = setTimeout(() => saveCamera.current(), 600);
+    return () => clearTimeout(id);
+  }, [camera, tabId]);
+  useEffect(() => () => saveCamera.current(), []);
+
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
+
+  const router = useMemo(() => {
+    const ctx = (): ToolContext => ({
+      tabId, camera: camRef.current,
+      toWorld: (e) => screenToWorld(camRef.current, e),
+      setPreview: (n) => setPreview(n as ReactNode),
+    });
+    const current = () => toolHandler(toolStore.getState().tool);
+    return createPointerRouter({
+      onToolDown: (e) => current()?.down(ctx(), e),
+      onToolMove: (e) => current()?.move(ctx(), e),
+      onToolUp: (e) => current()?.up(ctx(), e),
+      onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
+      onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
+      onTwoFingerTap: () => undo(),
+    });
+  }, [tabId, moveCamera]);
+
+  // Native listeners: pointer events with coalesced points, non-passive wheel.
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const rect = () => node.getBoundingClientRect();
+    let rightStart: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
+      // We manage focus ourselves: end any open note edit, and stop the browser moving focus
+      // (which would immediately close a note the text tool is about to open).
+      const active = document.activeElement as HTMLElement | null;
+      consumeTapEndedEdit();
+      if (active && active !== document.body) {
+        // a tap on the board closes whatever is being typed in: notes, labels, colour codes, tab names
+        if (active.isContentEditable) markTapEndedEdit();
+        active.blur();
+      }
+      e.preventDefault();
+      try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
+      rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
+      router.down(toLike(e, rect()));
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = rect();
+      setPointerWorld(screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top }));
+      const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+      if (evs.length > 1) for (const c of evs) router.move(toLike(c, r));
+      else router.move(toLike(e, r));
+    };
+    const onUp = (e: PointerEvent) => router.up(toLike(e, rect()));
+    const onCancel = (e: PointerEvent) => router.cancel(toLike(e, rect()));
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = rect();
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const a = wheelAction(e);
+      if ("pan" in a) moveCamera((c) => ({ ...c, x: c.x + a.pan.dx / c.zoom, y: c.y + a.pan.dy / c.zoom }));
+      else moveCamera((c) => zoomAt(c, p, a.zoom));
+    };
+    node.addEventListener("pointerdown", onDown);
+    node.addEventListener("pointermove", onMove);
+    node.addEventListener("pointerup", onUp);
+    node.addEventListener("pointercancel", onCancel);
+    node.addEventListener("wheel", onWheel, { passive: false });
+    const onLeave = () => setPointerWorld(null);
+    node.addEventListener("pointerleave", onLeave);
+    // Right-click (or long-press on touch): select what's under the pointer, then show the menu.
+    const onMenu = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
+      e.preventDefault();
+      // a resting palm or a pen press-and-hold while writing must not open the menu
+      if (router.busy()) return;
+      // a right-button drag pans; only a right click without moving opens the menu
+      if (rightStart && Math.hypot(e.clientX - rightStart.x, e.clientY - rightStart.y) > 4) { rightStart = null; return; }
+      rightStart = null;
+      const r = rect();
+      const at = screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top });
+      const hit = hitTest(tabId, at, 8 / camRef.current.zoom);
+      const sel = selStore.getState().sel;
+      const already = hit && (hit.itemIds.some((id) => sel.itemIds.includes(id)) ||
+        hit.strokeRefs.some((h) => sel.strokeRefs.some((s) => s.strokeId === h.strokeId)));
+      if (hit && !already) { toolStore.setState({ tool: "select" }); selStore.setState({ sel: hit }); }
+      if (!hit) selStore.setState({ sel: { itemIds: [], strokeRefs: [] } });
+      openMenu({ kind: "canvas", x: e.clientX, y: e.clientY, tabId, at });
+    };
+    node.addEventListener("contextmenu", onMenu);
+    return () => {
+      node.removeEventListener("contextmenu", onMenu);
+      node.removeEventListener("pointerleave", onLeave);
+      node.removeEventListener("pointerdown", onDown);
+      node.removeEventListener("pointermove", onMove);
+      node.removeEventListener("pointerup", onUp);
+      node.removeEventListener("pointercancel", onCancel);
+      node.removeEventListener("wheel", onWheel);
+    };
+  }, [router]);
+
+  // Keyboard: Space pans, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo.
+  useEffect(() => {
+    const typing = isTyping;
+    const down = (e: KeyboardEvent) => {
+      if (typing(e.target)) return;
+      if (e.code === "Space" && !(e.target as HTMLElement)?.closest?.("button")) { router.setSpaceHeld(true); e.preventDefault(); }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+    };
+    const up = (e: KeyboardEvent) => { if (e.code === "Space") router.setSpaceHeld(false); };
+    const blur = () => router.setSpaceHeld(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [router]);
+
+  useEffect(() => { setViewCenter(screenToWorld(camera, { x: size.w / 2, y: size.h / 2 })); }, [camera, size]);
+  const clientToWorld = useCallback((cx: number, cy: number) => {
+    const r = el.current!.getBoundingClientRect();
+    return screenToWorld(camRef.current, { x: cx - r.left, y: cy - r.top });
+  }, []);
+  usePasteAndDrop(tabId, el, clientToWorld);
+
+  const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
+  // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
+  const view = viewportWorldRect(camera, size.w, size.h);
+  // generous margin: React only re-culls every ~120 ms while the view moves
+  const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
+  const shown = items.filter((i) => i.kind === "arrow" || inView.has(i));
+  const live = camRef.current;
+  const g = 22 * live.zoom;
+  const gridOpacity = live.zoom < 0.35 ? 0 : 1;
+
+  return (
+    <div ref={el} className="pb-table" data-grid={gridStyle} data-tool={activeTool}
+      style={{
+        backgroundSize: gridStyle === "lines" ? `${g}px ${g}px, ${g}px ${g}px` : `${g}px ${g}px`,
+        backgroundPosition: `${-live.x * live.zoom}px ${-live.y * live.zoom}px`,
+        ["--pb-grid-opacity" as string]: gridOpacity,
+      }}>
+      <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
+        {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} />)}
+        {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
+        <LiveInk />
+        <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
+        <SelectionBar zoom={camera.zoom} cameraX={camera.x} cameraY={camera.y} viewW={size.w} viewH={size.h} />
+        {preview}
+      </div>
+      {overlay}
+    </div>
+  );
+}
