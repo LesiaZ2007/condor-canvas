@@ -5,6 +5,8 @@ import type { LinkItem } from "@/model/types";
 import { embedUrl, fallbackThumb, thumbUrl, videoInfo, videoSize, VIDEO_BAR, type VideoInfo } from "./video";
 import { addMoment, formatTime, parseTime, removeMoment, videoCardHeight } from "./moments";
 import { imageUrl } from "./blobs";
+import { enrichLink } from "./linkPreview";
+import { linkDeps } from "./linkPreviewDeps";
 import { openReader } from "@/ui/ReaderPanel";
 
 export function splitUrl(url: string): { site: string; rest: string } {
@@ -41,6 +43,7 @@ export function LinkCard({ item }: { item: LinkItem }) {
   const main = item.label || item.title || site;
   const sub = item.label || item.title ? item.site || site : rest || item.url;
   const pending = !item.fetchedAt && (item.previewTries ?? 0) < 3;
+  const failed = !item.fetchedAt && !pending;
   return (
     <div className={`pb-link ${item.snapshotKey ? "pb-link--snap" : ""}`}>
       {item.snapshotKey && <div className="pb-link__snap">{snap && <img src={snap} alt="" draggable={false} />}</div>}
@@ -48,8 +51,12 @@ export function LinkCard({ item }: { item: LinkItem }) {
         <span className="pb-link__mark" aria-hidden="true">{(item.site || site).charAt(0).toUpperCase()}</span>
         <span className="pb-link__text">
           <span className={`pb-link__site ${labelClass(item)}`} style={labelStyle(item)} title={main}>{main}</span>
-          <span className="pb-link__path">{pending ? "Getting page details…" : sub}</span>
+          <span className="pb-link__path">{pending ? "Getting page details…" : failed ? "Couldn’t get the page details" : sub}</span>
         </span>
+        {failed && (
+          <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => { apply([{ t: "put", item: { ...item, previewTries: 0 } }], { undoable: false }); void enrichLink(item.id, linkDeps); }}>Try again</button>
+        )}
         <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
           onClick={() => openReader(item.id)}>Open</button>
       </div>

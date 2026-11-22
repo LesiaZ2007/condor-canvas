@@ -1,6 +1,7 @@
 import type { LinkItem } from "@/model/types";
 import { apply, boardStore } from "@/store/boardStore";
 import { videoInfo } from "./video";
+import { screenshotUrl } from "@/server/meta";
 
 export const LINK_W = 300;
 export const TEXT_H = 92;
@@ -42,7 +43,9 @@ export async function enrichLink(id: string, deps: Deps): Promise<void> {
   inFlight.add(id);
   try {
     const p = await deps.fetchJson(`/api/preview?url=${encodeURIComponent(l.url)}`);
-    const key = p.image && !videoInfo(l.url) ? await deps.storeImage(p.image).catch(() => null) : null;
+    let key = p.image && !videoInfo(l.url) ? await deps.storeImage(p.image).catch(() => null) : null;
+    // the share picture refused to download (hotlink protection etc.): use a screenshot of the page
+    if (!key && !videoInfo(l.url) && p.image && !p.image.includes("/mshots/")) key = await deps.storeImage(screenshotUrl(l.url)).catch(() => null);
     const cur = boardStore.getState().items[id];
     if (cur?.kind === "link") apply([{ t: "put", item: applyPreview(cur, p, key) }], { undoable: false });
   } catch {
