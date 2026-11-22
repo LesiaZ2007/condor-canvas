@@ -43,7 +43,12 @@ export async function writeOps(db: DbHandle, ops: Op[]): Promise<void> {
       case "put": tx.objectStore("items").put(op.item); break;
       case "del": tx.objectStore("items").delete(op.id); break;
       case "putTab": tx.objectStore("tabs").put(op.tab); break;
-      case "delTab": tx.objectStore("tabs").delete(op.id); break;
+      case "delTab": {
+        tx.objectStore("tabs").delete(op.id);
+        const idx = tx.objectStore("items").index("byTab");
+        for (let cur = await idx.openCursor(op.id); cur; cur = await cur.continue()) await cur.delete();
+        break;
+      }
       case "putBoard": tx.objectStore("boards").put(op.board); break;
       case "delBoard": tx.objectStore("boards").delete(op.id); break;
     }

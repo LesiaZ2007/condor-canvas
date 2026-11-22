@@ -72,14 +72,22 @@ function reduce(s: BoardState, op: Op): BoardState {
   }
 }
 
+/** First remaining tab of the board the (now missing) active tab belonged to. */
+function fallbackTab(s: BoardState, boardId: string | undefined): string | null {
+  const b = boardId ? s.boards[boardId] : undefined;
+  return b?.tabOrder.find((t) => s.tabs[t]) ?? null;
+}
+
 /** Applies ops without touching history; returns the inverse ops in application order. */
 function applyRaw(ops: Op[]): Op[] {
   let s = boardStore.getState();
+  const activeBoard = s.activeTabId ? s.tabs[s.activeTabId]?.boardId : undefined;
   const inv: Op[] = [];
   for (const op of ops) {
     inv.unshift(inverseOf(op, s));
     s = reduce(s, op);
   }
+  if (s.activeTabId && !s.tabs[s.activeTabId]) s = { ...s, activeTabId: fallbackTab(s, activeBoard) };
   boardStore.setState(s, true);
   for (const fn of listeners) fn(ops);
   return inv;

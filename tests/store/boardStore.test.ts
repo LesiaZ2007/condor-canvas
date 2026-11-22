@@ -75,6 +75,26 @@ describe("boardStore", () => {
     expect(seen[1]).toEqual([{ t: "del", id: "s1" }]);
   });
 
+  it("undoing addTab moves the active tab off the removed tab", () => {
+    const b = createBoard("B");
+    const t2 = addTab(b.id, "X");
+    boardStore.setState({ activeTabId: t2.id });
+    undo();
+    expect(boardStore.getState().activeTabId).toBe(b.tabOrder[0]);
+  });
+
+  it("after undo, a stale mergeKey does not absorb an unrelated edit", () => {
+    const b = createBoard("B");
+    const t = b.tabOrder[0];
+    apply([{ t: "put", item: sticky("a", t) }], { mergeKey: "k" });
+    apply([{ t: "put", item: sticky("b", t) }], { mergeKey: "z" });
+    undo();
+    apply([{ t: "put", item: sticky("c", t) }], { mergeKey: "k" });
+    undo();
+    expect(boardStore.getState().items.a).toBeDefined();
+    expect(boardStore.getState().items.c).toBeUndefined();
+  });
+
   it("put stamps updatedAt", () => {
     const b = createBoard("B");
     apply([{ t: "put", item: sticky("s1", b.tabOrder[0]) }]);
