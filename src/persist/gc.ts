@@ -24,9 +24,10 @@ const SEEN = "pb-unused-pictures";
  * Runs once at start-up, before anything can be undone, so only pictures whose cards were deleted in
  * an earlier session are removed. Items still waiting to be saved count as in use.
  */
-export async function removeUnusedBlobs(db: DbHandle, pending: Item[]): Promise<number> {
+export async function removeUnusedBlobs(db: DbHandle, pending: Item[], alsoUsed: string[] = []): Promise<number> {
   const [keys, boards, items] = await Promise.all([db.getAllKeys("blobs"), db.getAll("boards"), db.getAll("items")]);
-  const unused = orphanBlobKeys(keys.map(String), boards, [...items, ...pending]);
+  const keep = new Set(alsoUsed);
+  const unused = orphanBlobKeys(keys.map(String), boards, [...items, ...pending]).filter((k) => !keep.has(k));
   let previous: string[] = [];
   try { previous = JSON.parse(localStorage.getItem(SEEN) ?? "[]"); } catch { /* none remembered */ }
   const { remove, remember } = confirmOrphans(previous, unused);

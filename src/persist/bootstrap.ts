@@ -3,6 +3,7 @@ import { boardStore, deleteTab, hydrate } from "@/store/boardStore";
 import { openDb, loadAll, loadTabItems, type DbHandle } from "./db";
 import { replayJournal, startAutosave } from "./autosave";
 import { removeUnusedBlobs } from "./gc";
+import { historyBlobKeys } from "@/history/db";
 import { warmPaths } from "@/ink/pathCache";
 
 let ready: Promise<void> | null = null;
@@ -25,7 +26,9 @@ export function initApp(): Promise<void> {
           tabs: Object.fromEntries(tabs.map((t) => [t.id, t])),
         });
         // Pictures whose cards were deleted in earlier sessions (nothing can undo back to them now).
-        void removeUnusedBlobs(db, Object.values(boardStore.getState().items)).catch(() => {});
+        // pictures that a saved version of a board still shows are kept; if versions can't be read, nothing is removed
+        const pending = Object.values(boardStore.getState().items);
+        void historyBlobKeys().then((inHistory) => (inHistory ? removeUnusedBlobs(db!, pending, inHistory) : 0)).catch(() => {});
       }
       startAutosave(db);
     })();
