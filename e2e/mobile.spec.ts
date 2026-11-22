@@ -49,10 +49,10 @@ test("on a phone, fingers can draw, write, select and delete", async ({ page }) 
   await expect(page.locator(".pb-item--ink path")).toHaveCount(1);
 
   // the text tool writes a note
-  await page.getByRole("button", { name: "Text" }).click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
   await fingers(page, [[[120, 620]]]);
   await page.keyboard.type("on my phone");
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
   await expect(page.locator(".pb-note", { hasText: "on my phone" })).toBeVisible();
 
   // tap the note to select it, then delete it from the selection bar
