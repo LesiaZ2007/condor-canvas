@@ -42,6 +42,27 @@ type Touch = { x: number; y: number; sx: number; sy: number };
 /** Pen touching down with its side (barrel) button held, or its eraser end: erase for that stroke, as in Samsung Notes. */
 export const isPenEraser = (e: PointerLike) => e.pointerType === "pen" && ((e.buttons & 2) !== 0 || (e.buttons & 32) !== 0);
 
+/**
+ * Chrome on Android sends a stylus with its side button held as a right-button *mouse*
+ * (its stylus text-selection gesture). On a touch-first device that has used a pen, or right
+ * after pen activity, treat such a press as the pen with its button held — for the whole
+ * press, so the up event releases the pen too.
+ */
+export function createStylusFix(opts: { touchFirst: () => boolean; penSeen: () => boolean }) {
+  let lastPenAt = -Infinity;
+  const ids = new Set<number>();
+  return (e: PointerLike, phase: "down" | "move" | "up"): PointerLike => {
+    if (e.pointerType === "pen") { lastPenAt = e.timeStamp; return e; }
+    if (e.pointerType !== "mouse") return e;
+    if (phase === "down" && (e.buttons & 2) !== 0 &&
+      (e.timeStamp - lastPenAt < 2000 || (opts.touchFirst() && opts.penSeen()))) ids.add(e.pointerId);
+    if (!ids.has(e.pointerId)) return e;
+    if (phase === "up") ids.delete(e.pointerId);
+    lastPenAt = e.timeStamp;
+    return { ...e, pointerType: "pen", buttons: phase === "up" ? 0 : e.buttons | 2 };
+  };
+}
+
 export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {}) {
   const touchDraws = opts.touchDraws ?? (() => false);
   let toolPointer: number | null = null;

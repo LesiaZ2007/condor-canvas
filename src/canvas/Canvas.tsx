@@ -7,13 +7,13 @@ import { useStore } from "zustand";
 import { consumeTapEndedEdit, editStore, finishCurrentEdit, markTapEndedEdit } from "@/items/textEditing";
 import type { Camera, Item } from "@/model/types";
 import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
-import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
+import { createPointerRouter, createStylusFix, type PointerLike } from "@/input/pointerRouter";
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
 import { stackOrder } from "./stack";
 import { isTyping } from "@/input/typing";
-import { fingersUseTool, markPenSeen, toolHandler, toolStore, type ToolContext } from "./tools";
+import { fingerPicked, fingersDraw, fingerSwitched, markPenSeen, penReturns, toolFor, toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
 import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
@@ -26,6 +26,14 @@ const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   x: e.clientX - rect.left, y: e.clientY - rect.top,
   pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
 });
+
+/** The point is on something that's already selected. */
+function hitsSelection(tabId: string, at: { x: number; y: number }, tol: number) {
+  const hit = hitTest(tabId, at, tol);
+  const sel = selStore.getState().sel;
+  return !!hit && (hit.itemIds.some((id) => sel.itemIds.includes(id)) ||
+    hit.strokeRefs.some((h) => sel.strokeRefs.some((s) => s.strokeId === h.strokeId)));
+}
 
 export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: string; gridStyle: "dots" | "lines" | "none"; hand?: boolean; overlay?: ReactNode }) {
   const tab = useBoardStore((s) => s.tabs[tabId]);
@@ -103,18 +111,24 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       toWorld: (e) => screenToWorld(camRef.current, e),
       setPreview: (n) => setPreview(n as ReactNode),
     });
-    // a stroke made with the pen's side button held (or its eraser end) erases, whatever tool is picked
-    const current = () => toolHandler(r.erasing() ? "eraser" : toolStore.getState().tool);
+    // the pen's side button (or eraser end) erases whatever tool is picked; fingers act as Select
+    const current = (e: PointerLike) => toolHandler(toolFor(e.pointerType, r.erasing()));
     const r = createPointerRouter({
-      onToolDown: (e) => current()?.down(ctx(), e),
-      onToolCancel: (e) => current()?.cancel?.(ctx(), e),
+      onToolDown: (e) => {
+        // a finger had switched the menu to Select: the pen goes back to its tool, unless it grabs the selection
+        if (e.pointerType === "pen" && !r.erasing() && fingerSwitched() && !hitsSelection(tabId, screenToWorld(camRef.current, e), 8 / camRef.current.zoom)) penReturns();
+        const res = current(e)?.down(ctx(), e);
+        if (e.pointerType === "touch" && !fingersDraw() && res !== "pan") fingerPicked();
+        return res;
+      },
+      onToolCancel: (e) => current(e)?.cancel?.(ctx(), e),
       onPenSeen: () => markPenSeen(),
-      onToolMove: (e) => current()?.move(ctx(), e),
-      onToolUp: (e) => current()?.up(ctx(), e),
+      onToolMove: (e) => current(e)?.move(ctx(), e),
+      onToolUp: (e) => current(e)?.up(ctx(), e),
       onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
       onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
       onTwoFingerTap: () => undo(),
-    }, { touchDraws: fingersUseTool });
+    }, { touchDraws: () => true });
     return r;
   }, [tabId, moveCamera]);
 
@@ -124,6 +138,11 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     if (!node) return;
     const rect = () => node.getBoundingClientRect();
     let rightStart: { x: number; y: number } | null = null;
+    // an S Pen with its side button held arrives as a right-button mouse on Android
+    const fix = createStylusFix({
+      touchFirst: () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
+      penSeen: () => toolStore.getState().penSeen,
+    });
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
       // We manage focus ourselves: end any open note edit, and stop the browser moving focus
@@ -140,17 +159,17 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       e.preventDefault();
       try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
       rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
-      router.down(toLike(e, rect()));
+      router.down(fix(toLike(e, rect()), "down"));
     };
     const onMove = (e: PointerEvent) => {
       const r = rect();
       setPointerWorld(screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top }));
       const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
-      if (evs.length > 1) for (const c of evs) router.move(toLike(c, r));
-      else router.move(toLike(e, r));
+      if (evs.length > 1) for (const c of evs) router.move(fix(toLike(c, r), "move"));
+      else router.move(fix(toLike(e, r), "move"));
     };
-    const onUp = (e: PointerEvent) => router.up(toLike(e, rect()));
-    const onCancel = (e: PointerEvent) => router.cancel(toLike(e, rect()));
+    const onUp = (e: PointerEvent) => router.up(fix(toLike(e, rect()), "up"));
+    const onCancel = (e: PointerEvent) => router.cancel(fix(toLike(e, rect()), "up"));
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = rect();
@@ -178,9 +197,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       const r = rect();
       const at = screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top });
       const hit = hitTest(tabId, at, 8 / camRef.current.zoom);
-      const sel = selStore.getState().sel;
-      const already = hit && (hit.itemIds.some((id) => sel.itemIds.includes(id)) ||
-        hit.strokeRefs.some((h) => sel.strokeRefs.some((s) => s.strokeId === h.strokeId)));
+      const already = hitsSelection(tabId, at, 8 / camRef.current.zoom);
       if (hit && !already) { toolStore.setState({ tool: "select" }); selStore.setState({ sel: hit }); }
       if (!hit) selStore.setState({ sel: { itemIds: [], strokeRefs: [] } });
       openMenu({ kind: "canvas", x: e.clientX, y: e.clientY, tabId, at });
