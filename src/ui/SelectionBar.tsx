@@ -1,6 +1,7 @@
 "use client";
 import { requestFit } from "@/canvas/view";
 import { openCrop } from "./CropDialog";
+import { openMeasure } from "./MeasureDialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { FrameItem, ImageItem, InkChunk, LinkItem, ShapeItem, TextItem } from "@/model/types";
@@ -212,6 +213,7 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
           <button key={s.key} aria-expanded={open === s.key} onClick={() => setOpen(open === s.key ? null : s.key)}>{s.label}</button>
         ))}
         {photo && <button onClick={() => openCrop(photo.id)}>Crop detail</button>}
+        {photo && <button onClick={() => openMeasure(photo.id)}>Measure</button>}
         {photo?.sourceId && items[photo.sourceId] && (
           <button onClick={() => { const p = items[photo.sourceId!]; const pad = 60; requestFit({ x: p.x - pad, y: p.y - pad, w: p.w + pad * 2, h: p.h + pad * 2 }); selStore.setState({ sel: { itemIds: [p.id], strokeRefs: [] }, panel: null }); }}>Full photo</button>
         )}

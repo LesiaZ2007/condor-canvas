@@ -17,6 +17,7 @@ import { ContextMenu } from "./ContextMenu";
 import { ReaderPanel } from "./ReaderPanel";
 import { Toast } from "./Toast";
 import { CropDialog } from "./CropDialog";
+import { MeasureDialog } from "./MeasureDialog";
 
 export function BoardView({ boardId }: { boardId: string }) {
   const router = useRouter();
@@ -64,6 +65,7 @@ export function BoardView({ boardId }: { boardId: string }) {
       <ContextMenu />
       <Toast />
       <CropDialog />
+      <MeasureDialog />
       <input ref={fileInput} type="file" accept="image/*" multiple hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
