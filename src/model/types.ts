@@ -41,7 +41,12 @@ export type Stroke = {
 export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string; labelStyle?: LabelStyle;
   frame?: "print" | "none" | "line" | "polaroid"; frameColor?: string; radius?: number;
   /** a detail cropped from another photo on the board */
-  sourceId?: string };
+  sourceId?: string;
+  /** ruler lines and angles drawn on the photo (points are fractions of the photo) */
+  measures?: Measure[];
+  /** set by telling one ruler line its real length */
+  scale?: { perPx: number; unit: string } };
+export type Measure = { id: string; kind: "line"; a: Vec; b: Vec } | { id: string; kind: "angle"; a: Vec; v: Vec; b: Vec };
 export type TextFont = "sans" | "serif" | "hand" | "mono" | "rounded" | "slab" | "elegant" | "print" | "typewriter";
 export type LabelStyle = { font?: TextFont; size?: number; color?: string; pos?: "below" | "above" | "tag"; bg?: string };
 export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string; bg?: string; align?: "left" | "center" | "right" };
