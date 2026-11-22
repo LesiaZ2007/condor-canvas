@@ -92,7 +92,8 @@ export function LiveInk() {
   const s = useStore(live, (st) => st.stroke);
   if (!s) return null;
   return (
-    <svg className={`pb-live ${s.highlighter ? "pb-hl" : ""}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", width: 1, height: 1 }}>
+    // above every item while drawing (items use layer numbers 1…n), so ink over a picture shows as you draw
+    <svg className={`pb-live ${s.highlighter ? "pb-hl" : ""}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", width: 1, height: 1, zIndex: 1_000_000 }}>
       <path d={strokePath(s, false)} style={{ fill: paint(s.color) }} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />
     </svg>
   );

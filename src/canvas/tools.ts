@@ -35,6 +35,8 @@ function savePref(k: string, v: string) { try { localStorage.setItem(k, v); } ca
 export const setFingerDraw = (v: "auto" | "on" | "off") => { toolStore.setState({ fingerDraw: v }); savePref("pb-finger-draw", v); };
 export const markPenSeen = () => { if (!toolStore.getState().penSeen) { toolStore.setState({ penSeen: true }); savePref("pb-pen-seen", "1"); } };
 export const fingersDraw = () => { const s = toolStore.getState(); return s.fingerDraw === "on" || (s.fingerDraw === "auto" && !s.penSeen); };
+/** Fingers use the current tool when they draw, and always in Select (to move things); otherwise they pan. */
+export const fingersUseTool = () => fingersDraw() || toolStore.getState().tool === "select";
 
 export const toolStore = createStore<ToolState>(() => ({
   tool: "pen", penColor: "auto", penSize: 4, hlColor: "#b9d3ef", hlSize: 18, hlOpacity: 0.45,
