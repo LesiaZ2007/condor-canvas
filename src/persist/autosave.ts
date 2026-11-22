@@ -12,7 +12,24 @@ export const useSaveStatus = () => useStore(statusStore, (s) => s.status);
 const RETRY_MS = 5000;
 const isQuota = (e: unknown) => e instanceof DOMException && e.name === "QuotaExceededError";
 
-type Options ={ delay?: number; write?: (db: DbHandle, ops: Op[]) => Promise<void> };
+const JOURNAL = "pb-journal";
+
+function appendJournal(ops: Op[]): void {
+  try {
+    const prev: Op[] = JSON.parse(localStorage.getItem(JOURNAL) ?? "[]");
+    localStorage.setItem(JOURNAL, JSON.stringify([...prev, ...ops]));
+  } catch { /* storage full or blocked: nothing more we can do during unload */ }
+}
+
+/** Writes ops journaled during a previous unload into IndexedDB, then clears the journal. */
+export async function replayJournal(db: DbHandle): Promise<void> {
+  let ops: Op[] = [];
+  try { ops = JSON.parse(localStorage.getItem(JOURNAL) ?? "[]"); } catch { ops = []; }
+  if (ops.length) await writeOps(db, ops);
+  try { localStorage.removeItem(JOURNAL); } catch { /* ignore */ }
+}
+
+type Options = { delay?: number; write?: (db: DbHandle, ops: Op[]) => Promise<void> };
 
 export function startAutosave(db: DbHandle | null, opts: Options = {}) {
   const delay = opts.delay ?? 800;
@@ -24,16 +41,30 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
   statusStore.setState({ status: db ? "ok" : "unavailable" });
   if (!db) return { flush: async () => {}, stop: async () => {} };
 
+  let busy = false;
+  let inflight: Op[] = [];
+  // Starts the write synchronously when idle, so a flush from `pagehide` issues its
+  // IndexedDB requests before the page is torn down.
   const flush = (): Promise<void> => {
     if (timer) { clearTimeout(timer); timer = undefined; }
-    writing = writing.then(async () => {
+    if (busy) { writing = writing.then(() => flush()); return writing; }
+    busy = true;
+    writing = run().finally(() => { busy = false; });
+    return writing;
+  };
+
+  const run = async (): Promise<void> => {
+    {
       if (buffer.length === 0) return;
       const ops = buffer;
       buffer = [];
+      inflight = ops;
       try {
         await write(db, ops);
+        inflight = [];
         statusStore.setState({ status: "ok" });
       } catch (e) {
+        inflight = [];
         if (isQuota(e)) {
           buffer = [...ops, ...buffer];
           statusStore.setState({ status: "error" });
@@ -53,8 +84,7 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
           statusStore.setState({ status: "ok" });
         }
       }
-    });
-    return writing;
+    }
   };
 
   const scheduleRetry = () => {
@@ -67,8 +97,13 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
     timer = setTimeout(flush, delay);
   });
 
-  const onHide = () => { void flush(); };
-  const onVis = () => { if (document.visibilityState === "hidden") void flush(); };
+  // Browsers may abort IndexedDB work while a page unloads; localStorage writes are synchronous.
+  const journalUnsaved = () => {
+    const pending = [...inflight, ...buffer];
+    if (pending.length) appendJournal(pending);
+  };
+  const onHide = () => { journalUnsaved(); void flush(); };
+  const onVis = () => { if (document.visibilityState === "hidden") { journalUnsaved(); void flush(); } };
   window.addEventListener("pagehide", onHide);
   document.addEventListener("visibilitychange", onVis);
 

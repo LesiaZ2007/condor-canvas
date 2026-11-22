@@ -38,20 +38,21 @@ export function loadTabItems(db: DbHandle, tabId: string): Promise<Item[]> {
 
 export async function writeOps(db: DbHandle, ops: Op[]): Promise<void> {
   const tx = db.transaction(["boards", "tabs", "items"], "readwrite");
+  const deletedTabs: string[] = [];
+  // Issue every plain request synchronously first; cursor work for deleted tabs comes after.
   for (const op of ops) {
     switch (op.t) {
       case "put": tx.objectStore("items").put(op.item); break;
       case "del": tx.objectStore("items").delete(op.id); break;
       case "putTab": tx.objectStore("tabs").put(op.tab); break;
-      case "delTab": {
-        tx.objectStore("tabs").delete(op.id);
-        const idx = tx.objectStore("items").index("byTab");
-        for (let cur = await idx.openCursor(op.id); cur; cur = await cur.continue()) await cur.delete();
-        break;
-      }
+      case "delTab": tx.objectStore("tabs").delete(op.id); deletedTabs.push(op.id); break;
       case "putBoard": tx.objectStore("boards").put(op.board); break;
       case "delBoard": tx.objectStore("boards").delete(op.id); break;
     }
+  }
+  const idx = tx.objectStore("items").index("byTab");
+  for (const id of deletedTabs) {
+    for (let cur = await idx.openCursor(id); cur; cur = await cur.continue()) await cur.delete();
   }
   await tx.done;
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startAutosave, getSaveStatus } from "@/persist/autosave";
+import { startAutosave, getSaveStatus, replayJournal } from "@/persist/autosave";
 import { openDb, writeOps, loadTabItems } from "@/persist/db";
 import { apply, createBoard, resetStore, type Op } from "@/store/boardStore";
 import type { StickyItem } from "@/model/types";
@@ -51,6 +51,24 @@ describe("autosave hardening", () => {
     await vi.advanceTimersByTimeAsync(800);
     expect(written.some((o) => o.t === "put" && o.item.id === "good")).toBe(true);
     await a.stop();
+  });
+});
+
+describe("unload journal", () => {
+  it("pagehide writes unsaved ops to a synchronous journal that replays on next start", async () => {
+    localStorage.clear();
+    const a = startAutosave({} as never, { write: () => new Promise(() => {}) }); // write never lands
+    const t = createBoard("Hoopoe").tabOrder[0];
+    apply([{ t: "put", item: sticky("s1", t) }]);
+    window.dispatchEvent(new Event("pagehide"));
+    expect(localStorage.getItem("pb-journal")).toContain("s1");
+    void a.stop();
+
+    vi.useRealTimers();
+    const db = (await openDb(`j-${Math.random()}`))!;
+    await replayJournal(db);
+    expect(await loadTabItems(db, t)).toHaveLength(1);
+    expect(localStorage.getItem("pb-journal")).toBeNull();
   });
 });
 
