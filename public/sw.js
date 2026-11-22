@@ -1,5 +1,5 @@
 // Offline app shell: pages network-first (fall back to cache), built assets cache-first.
-const CACHE = "condor-shell-v3";
+const CACHE = "condor-shell-v4";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon-192.png", "/icon.svg"])).then(() => self.skipWaiting()));
