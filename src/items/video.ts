@@ -27,7 +27,7 @@ export const thumbUrl = (v: VideoInfo) => (v.provider === "youtube" ? `https://i
 
 export const embedUrl = (v: VideoInfo) =>
   v.provider === "youtube"
-    ? `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0${v.start ? `&start=${v.start}` : ""}`
+    ? `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&enablejsapi=1${v.start ? `&start=${v.start}` : ""}`
     : `https://player.vimeo.com/video/${v.id}?autoplay=1`;
 
 export const VIDEO_W = 360;

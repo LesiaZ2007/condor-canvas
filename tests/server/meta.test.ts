@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMeta, frameableFrom, isPublicUrl } from "@/server/meta";
+import { parseMeta, frameableFrom, isPublicUrl, oembedFor } from "@/server/meta";
 
 const page = `<!doctype html><html><head>
   <title>Cams &amp; followers — Cabaret Mechanics</title>
@@ -30,6 +30,14 @@ describe("parseMeta", () => {
     const html = `<title>${"a".repeat(400)} &amp; b</title>`;
     const m = parseMeta(html, "https://x.example/");
     expect(m.title!.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("oembedFor", () => {
+  it("uses the official title lookup for YouTube and Vimeo, nothing for other sites", () => {
+    expect(oembedFor("https://youtu.be/aqz-KE-bpKQ")).toBe("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://youtu.be/aqz-KE-bpKQ"));
+    expect(oembedFor("https://vimeo.com/76979871")).toBe("https://vimeo.com/api/oembed.json?url=" + encodeURIComponent("https://vimeo.com/76979871"));
+    expect(oembedFor("https://en.wikipedia.org/wiki/Hoopoe")).toBeNull();
   });
 });
 

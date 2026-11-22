@@ -57,6 +57,16 @@ export function parseMeta(html: string, pageUrl: string): PageMeta {
   return out;
 }
 
+/** The provider's official title lookup for video links (their pages bury the title too deep). */
+export function oembedFor(url: string): string | null {
+  let h: string;
+  try { h = new URL(url).hostname.replace(/^(www|m)\./, ""); } catch { return null; }
+  const q = encodeURIComponent(url);
+  if (h === "youtube.com" || h === "youtu.be") return `https://www.youtube.com/oembed?format=json&url=${q}`;
+  if (h === "vimeo.com" || h === "player.vimeo.com") return `https://vimeo.com/api/oembed.json?url=${q}`;
+  return null;
+}
+
 /** Whether a page lets other sites show it in a frame. */
 export function frameableFrom(h: Headers): boolean {
   const xfo = (h.get("x-frame-options") ?? "").toLowerCase();
