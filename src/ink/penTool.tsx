@@ -72,6 +72,7 @@ function makeHandler(highlighter: boolean): ToolHandler {
       live.setState({ stroke: { ...cur, points: [...cur.points, [p.x, p.y, e.pressure || 0.5]] } });
       if (Math.hypot(e.x - anchor.x, e.y - anchor.y) > HOLD_SLOP) { anchor = { x: e.x, y: e.y }; armHold(); }
     },
+    cancel() { clearHold(); live.setState({ stroke: null }); },
     up(ctx) {
       clearHold();
       let cur = live.getState().stroke;

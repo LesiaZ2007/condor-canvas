@@ -11,12 +11,22 @@ export type PointerLike = {
 };
 
 export type RouterHandlers = {
-  onToolDown(e: PointerLike): void;
+  /** Return "pan" to hand the pointer back as a pan (e.g. the select tool on empty board, by finger). */
+  onToolDown(e: PointerLike): void | "pan";
   onToolMove(e: PointerLike): void;
   onToolUp(e: PointerLike): void;
+  /** A finger stroke was abandoned because a second finger arrived (it becomes a pinch). */
+  onToolCancel?(e: PointerLike): void;
   onPan(dx: number, dy: number): void;
   onPinch(center: Vec, factor: number): void;
   onTwoFingerTap(): void;
+  /** First pen on this device: from then on fingers pan and the pen draws. */
+  onPenSeen?(): void;
+};
+
+export type RouterOptions = {
+  /** Whether one finger uses the active tool (phones, or tablets that have never used a pen). */
+  touchDraws?: () => boolean;
 };
 
 const TAP_MS = 250;
@@ -25,12 +35,16 @@ const TAP_SLOP = 10;
 type Touch = { x: number; y: number; sx: number; sy: number };
 
 /**
- * Pen → tool. Touch → pan (1 finger) / pinch (2). Mouse → tool, or pan with middle button or Space.
- * Touch is ignored entirely while a pen is down (palm rejection).
+ * Pen → tool. Mouse → tool, or pan with middle/right button or Space.
+ * Touch: if fingers draw (no pen device), one finger → tool and two → pan/pinch;
+ * otherwise one finger pans and two pinch. Touch is ignored while a pen is down (palm rejection).
  */
-export function createPointerRouter(h: RouterHandlers) {
+export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {}) {
+  const touchDraws = opts.touchDraws ?? (() => false);
   let toolPointer: number | null = null;
+  let toolIsTouch = false;
   let penDown = false;
+  let penSeen = false;
   const panPointers = new Map<number, Vec>();
   const touches = new Map<number, Touch>();
   let spaceHeld = false;
@@ -45,6 +59,24 @@ export function createPointerRouter(h: RouterHandlers) {
   function down(e: PointerLike) {
     if (e.pointerType === "touch") {
       if (penDown) return;
+      // One finger with the tool, when fingers draw.
+      if (touchDraws() && toolPointer === null && touches.size === 0) {
+        touches.set(e.pointerId, { x: e.x, y: e.y, sx: e.x, sy: e.y });
+        tapStart = e.timeStamp; panned = false; tapCandidate = false;
+        if (h.onToolDown(e) === "pan") return; // the tool declined: this finger pans
+        toolPointer = e.pointerId; toolIsTouch = true;
+        return;
+      }
+      // A second finger while a finger is using the tool: drop the stroke, pinch instead.
+      if (toolIsTouch && toolPointer !== null) {
+        const first = touches.get(toolPointer);
+        h.onToolCancel?.(e);
+        toolPointer = null; toolIsTouch = false;
+        const still = first ? Math.hypot(first.x - first.sx, first.y - first.sy) <= TAP_SLOP : false;
+        touches.set(e.pointerId, { x: e.x, y: e.y, sx: e.x, sy: e.y });
+        tapCandidate = still && e.timeStamp - tapStart <= TAP_MS;
+        return;
+      }
       touches.set(e.pointerId, { x: e.x, y: e.y, sx: e.x, sy: e.y });
       if (touches.size === 1) { tapStart = e.timeStamp; panned = false; }
       tapCandidate = touches.size === 2 && !panned;
@@ -54,16 +86,26 @@ export function createPointerRouter(h: RouterHandlers) {
       panPointers.set(e.pointerId, { x: e.x, y: e.y });
       return;
     }
+    if (e.pointerType === "pen") {
+      if (!penSeen) { penSeen = true; h.onPenSeen?.(); }
+      if (toolIsTouch && toolPointer !== null) { h.onToolCancel?.(e); toolPointer = null; toolIsTouch = false; }
+      penDown = true; touches.clear(); tapCandidate = false;
+    }
     if (toolPointer !== null) return;
-    if (e.pointerType === "pen") { penDown = true; touches.clear(); tapCandidate = false; }
     toolPointer = e.pointerId;
-    h.onToolDown(e);
+    toolIsTouch = false;
+    if (h.onToolDown(e) === "pan") { toolPointer = null; panPointers.set(e.pointerId, { x: e.x, y: e.y }); }
   }
 
   function move(e: PointerLike) {
     if (e.pointerType === "touch") {
       const t = touches.get(e.pointerId);
       if (!t || penDown) return;
+      if (toolIsTouch && e.pointerId === toolPointer) {
+        t.x = e.x; t.y = e.y;
+        h.onToolMove(e);
+        return;
+      }
       if (touches.size === 1) {
         h.onPan(e.x - t.x, e.y - t.y);
         t.x = e.x; t.y = e.y;
@@ -90,6 +132,13 @@ export function createPointerRouter(h: RouterHandlers) {
 
   function up(e: PointerLike) {
     if (e.pointerType === "touch") {
+      if (toolIsTouch && e.pointerId === toolPointer) {
+        touches.delete(e.pointerId);
+        toolPointer = null; toolIsTouch = false;
+        lastToolUp = Date.now();
+        h.onToolUp(e);
+        return;
+      }
       if (!touches.has(e.pointerId)) return;
       touches.delete(e.pointerId);
       if (touches.size === 0) {
@@ -112,6 +161,7 @@ export function createPointerRouter(h: RouterHandlers) {
     panPointers.delete(e.pointerId);
     if (e.pointerId === toolPointer) {
       toolPointer = null;
+      toolIsTouch = false;
       penDown = false;
       h.onToolUp(e);
     }

@@ -11,7 +11,7 @@ import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
 import { isTyping } from "@/input/typing";
-import { toolHandler, toolStore, type ToolContext } from "./tools";
+import { fingersDraw, markPenSeen, toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
 import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
@@ -93,12 +93,14 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     const current = () => toolHandler(toolStore.getState().tool);
     return createPointerRouter({
       onToolDown: (e) => current()?.down(ctx(), e),
+      onToolCancel: (e) => current()?.cancel?.(ctx(), e),
+      onPenSeen: () => markPenSeen(),
       onToolMove: (e) => current()?.move(ctx(), e),
       onToolUp: (e) => current()?.up(ctx(), e),
       onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
       onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
       onTwoFingerTap: () => undo(),
-    });
+    }, { touchDraws: fingersDraw });
   }, [tabId, moveCamera]);
 
   // Native listeners: pointer events with coalesced points, non-passive wheel.
