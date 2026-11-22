@@ -30,11 +30,13 @@ export type Stroke = {
   color: string;
   size: number;
   highlighter: boolean;
+  /** highlighter only: 0.35 soft, 0.6 strong */
+  opacity?: number;
 };
 
 export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number };
 export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[] };
-export type StickyItem = ItemBase & { kind: "sticky"; text: string };
+export type StickyItem = ItemBase & { kind: "sticky"; text: string; color?: string; font?: "hand" | "type" };
 export type ShapeItem = ItemBase & {
   kind: "shape";
   shape: "rect" | "ellipse" | "line";

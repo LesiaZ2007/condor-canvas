@@ -11,11 +11,15 @@ export type ToolState = {
   penSize: number;
   hlColor: string;
   hlSize: number;
+  hlOpacity: number;
+  stickyColor: string;
+  stickyFont: "hand" | "type";
   shapeKind: "rect" | "ellipse" | "line";
 };
 
 export const toolStore = createStore<ToolState>(() => ({
-  tool: "pen", penColor: "#24407a", penSize: 4, hlColor: "#f4b49c", hlSize: 18, shapeKind: "rect",
+  tool: "pen", penColor: "#24407a", penSize: 4, hlColor: "#f4b49c", hlSize: 18, hlOpacity: 0.45,
+  stickyColor: "#f4cdbd", stickyFont: "hand", shapeKind: "rect",
 }));
 export const useToolStore = <T>(sel: (s: ToolState) => T): T => useStore(toolStore, sel);
 export const setTool = (tool: Tool) => toolStore.setState({ tool });

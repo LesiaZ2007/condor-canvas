@@ -2,6 +2,7 @@ import { createStore } from "zustand/vanilla";
 import type { StickyItem, TextItem, Vec } from "@/model/types";
 import { newId } from "@/model/ids";
 import { apply, boardStore, nextZ, sealHistory } from "@/store/boardStore";
+import { toolStore } from "@/canvas/tools";
 
 type Editable = TextItem | StickyItem;
 /** `draft` is a new note that is not on the board until something is typed. */
@@ -14,7 +15,8 @@ export function newDraft(kind: "text" | "sticky", tabId: string, at: Vec): Edita
   const base = { id: newId(), tabId, x: at.x, y: at.y, z: nextZ(tabId), rot: 0, updatedAt: 0 };
   return kind === "text"
     ? { ...base, kind: "text", doc: [], w: 260, h: 40 }
-    : { ...base, kind: "sticky", text: "", w: STICKY_SIZE, h: STICKY_SIZE };
+    : { ...base, kind: "sticky", text: "", w: STICKY_SIZE, h: STICKY_SIZE,
+        color: toolStore.getState().stickyColor, font: toolStore.getState().stickyFont };
 }
 
 export function beginEdit(item: Editable): EditSession {

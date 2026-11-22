@@ -56,9 +56,11 @@ export function TextNote({ item }: { item: TextItem }) {
 
 export function Sticky({ item }: { item: StickyItem }) {
   const { editing, el, session } = useEditing(item, () => { el.current!.innerText = item.text; });
-  if (!editing) return <div className="pb-sticky">{item.text}</div>;
+  const look = { background: item.color ?? undefined };
+  const cls = `pb-sticky ${item.font === "type" ? "pb-sticky--type" : ""}`;
+  if (!editing) return <div className={cls} style={look}>{item.text}</div>;
   return (
-    <div ref={el} className="pb-sticky pb-sticky--editing" contentEditable="plaintext-only" suppressContentEditableWarning data-no-canvas
+    <div ref={el} className={`${cls} pb-sticky--editing`} style={look} contentEditable="plaintext-only" suppressContentEditableWarning data-no-canvas
       onKeyDown={(e) => { if (e.key === "Escape") el.current?.blur(); e.stopPropagation(); }}
       onInput={() => {
         const text = el.current!.innerText.replace(/\n$/, "");

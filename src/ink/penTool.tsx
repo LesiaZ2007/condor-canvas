@@ -20,6 +20,7 @@ function makeHandler(highlighter: boolean): ToolHandler {
           id: newId(), highlighter,
           color: highlighter ? s.hlColor : s.penColor,
           size: highlighter ? s.hlSize : s.penSize,
+          ...(highlighter ? { opacity: s.hlOpacity } : {}),
           points: [[p.x, p.y, e.pressure || 0.5]],
         },
       });
@@ -48,7 +49,7 @@ export function LiveInk() {
   if (!s) return null;
   return (
     <svg className={`pb-live ${s.highlighter ? "pb-hl" : ""}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", width: 1, height: 1 }}>
-      <path d={strokePath(s, false)} fill={s.color} />
+      <path d={strokePath(s, false)} fill={s.color} fillOpacity={s.highlighter ? s.opacity ?? 0.45 : 1} />
     </svg>
   );
 }
