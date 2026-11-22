@@ -1,11 +1,21 @@
 "use client";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { Item } from "@/model/types";
+import { InkView } from "@/ink/InkView";
 
-/** Positions an item in world space; each kind's view is filled in by its own task. */
+function body(item: Item): ReactNode {
+  switch (item.kind) {
+    case "ink": return <InkView chunk={item} />;
+    default: return null;
+  }
+}
+
+/** Positions an item in world space and renders its kind. */
 export const ItemView = memo(function ItemView({ item }: { item: Item; zoom: number }) {
   return (
     <div className={`pb-item pb-item--${item.kind}`} data-item-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: item.rot ? `${item.rot}deg` : undefined }} />
+      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: item.z, rotate: item.rot ? `${item.rot}deg` : undefined }}>
+      {body(item)}
+    </div>
   );
 });

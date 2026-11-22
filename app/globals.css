@@ -79,5 +79,24 @@ button { font: inherit; color: inherit; }
 }
 .pb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .pb-item { position: absolute; }
+.pb-hl { opacity: .5; mix-blend-mode: multiply; }
+[data-theme="dusk"] .pb-hl { mix-blend-mode: screen; opacity: .35; }
+
+/* ---------- Toolbar: one quiet pill at the bottom ---------- */
+.pb-toolbar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10; }
+.pb-toolbar__pill { display: flex; gap: 2px; padding: 5px; background: var(--pb-card); border-radius: 15px; box-shadow: 0 1px 2px rgba(50,35,20,.10), 0 10px 28px rgba(50,35,20,.12); }
+.pb-tool { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--pb-muted); cursor: pointer; transition: background .12s, color .12s; }
+.pb-tool:hover { color: var(--pb-ink); background: color-mix(in srgb, var(--pb-ink) 6%, transparent); }
+.pb-tool[aria-pressed="true"] { color: var(--pb-card); background: var(--pb-accent); }
+.pb-tool__dot { position: absolute; right: 6px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--pb-card); }
+.pb-tool[aria-pressed="true"] .pb-tool__dot { box-shadow: 0 0 0 1.5px var(--pb-accent); }
+.pb-popover { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--pb-card); border-radius: 14px; box-shadow: 0 1px 2px rgba(50,35,20,.10), 0 10px 28px rgba(50,35,20,.12); }
+.pb-popover__row { display: flex; gap: 8px; justify-content: center; align-items: center; }
+.pb-swatch { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--sw); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.pb-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--pb-card), 0 0 0 4px var(--sw); }
+.pb-size { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; cursor: pointer; }
+.pb-size span { display: block; border-radius: 50%; }
+.pb-size[aria-pressed="true"] { background: color-mix(in srgb, var(--pb-ink) 7%, transparent); }
+@media (max-width: 520px) { .pb-tool { width: 34px; height: 34px; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

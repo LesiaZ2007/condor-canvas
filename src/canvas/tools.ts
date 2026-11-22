@@ -15,7 +15,7 @@ export type ToolState = {
 };
 
 export const toolStore = createStore<ToolState>(() => ({
-  tool: "pen", penColor: "#24407a", penSize: 3, hlColor: "#f4b49c", hlSize: 18, shapeKind: "rect",
+  tool: "pen", penColor: "#24407a", penSize: 4, hlColor: "#f4b49c", hlSize: 18, shapeKind: "rect",
 }));
 export const useToolStore = <T>(sel: (s: ToolState) => T): T => useStore(toolStore, sel);
 export const setTool = (tool: Tool) => toolStore.setState({ tool });

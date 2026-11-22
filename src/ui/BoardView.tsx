@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/theme/ThemeProvider";
 import { TopBar } from "./TopBar";
 import { Canvas } from "@/canvas/Canvas";
 import { themes } from "@/theme/themes";
+import { Toolbar } from "./Toolbar";
 
 export function BoardView({ boardId }: { boardId: string }) {
   const router = useRouter();
@@ -38,7 +39,8 @@ export function BoardView({ boardId }: { boardId: string }) {
     <ThemeProvider themeId={board.themeId} className="pb-board">
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
-        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle} />
+        <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle}
+          overlay={<Toolbar />} />
       )}
     </ThemeProvider>
   );

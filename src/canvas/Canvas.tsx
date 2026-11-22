@@ -7,6 +7,7 @@ import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
+import { LiveInk } from "@/ink/penTool";
 
 const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   pointerId: e.pointerId,
@@ -134,6 +135,7 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
       }}>
       <div className="pb-world" style={{ transform: `translate(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px) scale(${camera.zoom})` }}>
         {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} />)}
+        <LiveInk />
         {preview}
       </div>
       {overlay}
