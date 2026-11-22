@@ -14,7 +14,8 @@ export const STICKY_SIZE = 180;
 export function newDraft(kind: "text" | "sticky", tabId: string, at: Vec): Editable {
   const base = { id: newId(), tabId, x: at.x, y: at.y, z: nextZ(tabId), rot: 0, updatedAt: 0 };
   return kind === "text"
-    ? { ...base, kind: "text", doc: [], w: 260, h: 40 }
+    ? { ...base, kind: "text", doc: [], w: 260, h: 40,
+        font: toolStore.getState().textFont, size: toolStore.getState().textSize, color: toolStore.getState().textColor }
     : { ...base, kind: "sticky", text: "", w: STICKY_SIZE, h: STICKY_SIZE,
         color: toolStore.getState().stickyColor, font: toolStore.getState().stickyFont };
 }

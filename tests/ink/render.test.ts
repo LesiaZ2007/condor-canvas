@@ -16,6 +16,12 @@ describe("ink render", () => {
     expect(needsSimulatedPressure(s([0, 0, 0]))).toBe(true);
     expect(needsSimulatedPressure(s([0.3, 0.5, 0.7]))).toBe(false);
   });
+  it("fineliner, pen and brush nibs draw differently from the same input", () => {
+    const base = s([0.2, 0.9, 0.3, 0.8, 0.2]);
+    const paths = (["fine", "pen", "brush"] as const).map((nib) => strokePath({ ...base, nib }));
+    expect(new Set(paths).size).toBe(3);
+  });
+
   it("highlighter strokes are not pressure-thinned", () => {
     const a = strokePath(s([0.1, 0.9, 0.1, 0.9], true));
     expect(a).toMatch(/^M/);

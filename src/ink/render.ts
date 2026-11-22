@@ -23,7 +23,15 @@ export function strokePath(s: Stroke, last = true): string {
   const outline = s.highlighter
     ? getStroke(s.points, { size: s.size, thinning: 0, smoothing: 0.5, streamline: 0.5, simulatePressure: false, last,
         start: { cap: false }, end: { cap: false } })
-    : getStroke(s.points, { size: s.size, thinning: 0.6, smoothing: 0.5, streamline: 0.4,
-        simulatePressure: needsSimulatedPressure(s), last });
+    : s.snapped
+      ? getStroke(s.points, { size: s.size, thinning: 0, smoothing: 0.1, streamline: 0, simulatePressure: false, last })
+    : s.nib === "fine"
+      ? getStroke(s.points, { size: s.size, thinning: 0.05, smoothing: 0.6, streamline: 0.5, simulatePressure: false, last })
+      : s.nib === "brush"
+        ? getStroke(s.points, { size: s.size * 1.4, thinning: 0.85, smoothing: 0.55, streamline: 0.45,
+            simulatePressure: needsSimulatedPressure(s), last,
+            start: { taper: s.size * 4 }, end: { taper: s.size * 6 } })
+        : getStroke(s.points, { size: s.size, thinning: 0.6, smoothing: 0.5, streamline: 0.4,
+            simulatePressure: needsSimulatedPressure(s), last });
   return toPath(outline);
 }

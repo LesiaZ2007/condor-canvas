@@ -32,10 +32,16 @@ export type Stroke = {
   highlighter: boolean;
   /** highlighter only: 0.35 soft, 0.6 strong */
   opacity?: number;
+  /** pen only: fineliner (even), pen (pressure), brush (strong taper). Default pen. */
+  nib?: Nib;
+  /** set when shape recognition straightened this stroke: drawn crisp and even */
+  snapped?: boolean;
 };
 
-export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number };
-export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[] };
+export type ImageItem = ItemBase & { kind: "image"; blobKey: string; naturalW: number; naturalH: number; label?: string };
+export type TextFont = "sans" | "serif" | "hand" | "mono";
+export type TextItem = ItemBase & { kind: "text"; doc: TextBlock[]; font?: TextFont; size?: number; color?: string };
+export type Nib = "fine" | "pen" | "brush";
 export type StickyItem = ItemBase & { kind: "sticky"; text: string; color?: string; font?: "hand" | "type" };
 export type ShapeItem = ItemBase & {
   kind: "shape";
@@ -49,7 +55,7 @@ export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint
 export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
 
 /** Phase 1: url only. Phase 2 fills title/description/snapshot. */
-export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string };
+export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string; label?: string };
 
 export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem;
 export type ItemKind = Item["kind"];

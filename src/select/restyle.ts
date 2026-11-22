@@ -1,4 +1,4 @@
-import type { InkChunk, Item, StickyItem } from "@/model/types";
+import type { InkChunk, Item, StickyItem, TextFont, TextItem } from "@/model/types";
 import type { Op } from "@/store/boardStore";
 import { chunkBounds } from "@/ink/chunker";
 import type { Selection } from "./selection";
@@ -9,6 +9,9 @@ export type StylePatch = {
   hlOpacity?: number;
   stickyColor?: string;
   stickyFont?: "hand" | "type";
+  textFont?: TextFont;
+  textSize?: number;
+  textColor?: string;
 };
 
 /** Applies a style change to whatever in the selection it fits: strokes take ink styles, stickies take sticky styles. */
@@ -17,6 +20,17 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
   const hasInk = p.inkColor !== undefined || p.inkSize !== undefined || p.hlOpacity !== undefined;
   const hasSticky = p.stickyColor !== undefined || p.stickyFont !== undefined;
 
+  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined) {
+    for (const id of sel.itemIds) {
+      const it = items[id];
+      if (it?.kind !== "text") continue;
+      const next: TextItem = { ...it };
+      if (p.textFont !== undefined) next.font = p.textFont;
+      if (p.textSize !== undefined) next.size = p.textSize;
+      if (p.textColor !== undefined) next.color = p.textColor;
+      ops.push({ t: "put", item: next });
+    }
+  }
   if (hasSticky) {
     for (const id of sel.itemIds) {
       const it = items[id];
