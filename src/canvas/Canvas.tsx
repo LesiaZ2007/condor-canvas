@@ -11,8 +11,9 @@ import { createPointerRouter, createStylusFix, type PointerLike } from "@/input/
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
-import { gridSize, type GridStyle } from "./grid";
+import { gridPeriod, gridSize, paperOffset, type GridStyle } from "./grid";
 import { stackOrder } from "./stack";
+import { boundsOf } from "@/items/exportPlan";
 import { isTyping } from "@/input/typing";
 import { fingerPicked, fingersDraw, fingerSwitched, markPenSeen, penReturns, toolFor, toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
@@ -27,6 +28,16 @@ const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   x: e.clientX - rect.left, y: e.clientY - rect.top,
   pressure: e.pressure, buttons: e.buttons, timeStamp: e.timeStamp,
 });
+
+/** The paper layer's size and pattern at a zoom: one repeat bigger than the screen each way. */
+function paperSizing(style: GridStyle, zoom: number) {
+  const period = gridPeriod(style) * zoom;
+  return {
+    width: `calc(100% + ${Math.ceil(period) + 1}px)`, height: `calc(100% + ${Math.ceil(period) + 1}px)`,
+    backgroundSize: gridSize(style, zoom),
+    ["--pb-grid-opacity" as string]: zoom < 0.35 ? "0" : "1",
+  } as React.CSSProperties;
+}
 
 /** The point is on something that's already selected. */
 function hitsSelection(tabId: string, at: { x: number; y: number }, tol: number) {
@@ -51,15 +62,26 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const camRef = useRef(camera);
   const raf = useRef(0);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const paper = useRef<HTMLDivElement>(null);
+  const pan = useRef<HTMLDivElement>(null);
+  const paintedZoom = useRef(0);
+  // Panning only changes transforms (the board and the paper layer), so the browser never repaints;
+  // sizes and zoom-dependent styles are touched only when the zoom changes.
   const paint = useCallback(() => {
     raf.current = 0;
-    const c = camRef.current, node = el.current, w = world.current;
-    if (!node || !w) return;
-    w.style.transform = `translate(${-c.x * c.zoom}px, ${-c.y * c.zoom}px) scale(${c.zoom})`;
-    node.style.backgroundSize = gridSize((node.dataset.grid ?? "dots") as GridStyle, c.zoom);
-    node.style.backgroundPosition = `${-c.x * c.zoom}px ${-c.y * c.zoom}px`;
-    node.style.setProperty("--pb-grid-opacity", c.zoom < 0.35 ? "0" : "1");
-    w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
+    const c = camRef.current, w = world.current, p = paper.current, m = pan.current;
+    if (!w || !m) return;
+    // a pure move on its own layer: Chrome slides it without rebuilding the page's layers
+    m.style.transform = `translate(${-c.x * c.zoom}px, ${-c.y * c.zoom}px)`;
+    if (paintedZoom.current !== c.zoom) w.style.transform = `scale(${c.zoom})`;
+    if (p) {
+      const style = (p.dataset.grid ?? "dots") as GridStyle;
+      const period = gridPeriod(style) * c.zoom;
+      p.style.transform = `translate(${paperOffset(c.x, c.zoom, period)}px, ${paperOffset(c.y, c.zoom, period)}px)`;
+      if (paintedZoom.current !== c.zoom) Object.assign(p.style, paperSizing(style, c.zoom));
+    }
+    if (paintedZoom.current !== c.zoom) w.style.setProperty("--pb-inv-zoom", String(1 / c.zoom));
+    paintedZoom.current = c.zoom;
   }, []);
   const moveCamera = useCallback((fn: (c: Camera) => Camera) => {
     camRef.current = fn(camRef.current);
@@ -247,6 +269,9 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
   // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
   const order = useMemo(() => stackOrder(items), [items]);
+  // One faint box under everything on the tab. Without it, when zoomed out, the browser won't merge
+  // far-apart items into one layer, so each becomes its own layer and panning slows to a crawl.
+  const backing = useMemo(() => boundsOf(items.filter((i) => i.kind !== "arrow"), 400), [items]);
   const [renderAllNow, setRenderAllNow] = useState(isRenderAll());
   useEffect(() => onRenderAll(() => setRenderAllNow(isRenderAll())), []);
   const view = viewportWorldRect(camera, size.w, size.h);
@@ -256,22 +281,22 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const visible = items.filter((i) => i.kind === "arrow" || inView.has(i));
   const shown = [...visible.filter((i) => i.kind === "frame"), ...visible.filter((i) => i.kind !== "frame")];
   const live = camRef.current;
-  const gridOpacity = live.zoom < 0.35 ? 0 : 1;
+  const period = gridPeriod(gridStyle) * live.zoom;
 
   return (
-    <div ref={el} className="pb-table" data-grid={gridStyle} data-tool={activeTool}
-      style={{
-        backgroundSize: gridSize(gridStyle, live.zoom),
-        backgroundPosition: `${-live.x * live.zoom}px ${-live.y * live.zoom}px`,
-        ["--pb-grid-opacity" as string]: gridOpacity,
-      }}>
-      <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
+    <div ref={el} className="pb-table" data-tool={activeTool}>
+      <div ref={paper} className="pb-paper" data-grid={gridStyle} aria-hidden="true"
+        style={{ ...paperSizing(gridStyle, live.zoom), transform: `translate(${paperOffset(live.x, live.zoom, period)}px, ${paperOffset(live.y, live.zoom, period)}px)` }} />
+      <div ref={pan} className="pb-pan" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px)` }}>
+      <div ref={world} className="pb-world" style={{ transform: `scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
+        {backing && <div className="pb-backing" aria-hidden="true" style={{ left: backing.x, top: backing.y, width: backing.w, height: backing.h }} />}
         {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} layer={order[it.id]} />)}
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
         <SelectionBar zoom={camera.zoom} cameraX={camera.x} cameraY={camera.y} viewW={size.w} viewH={size.h} />
         {preview}
+      </div>
       </div>
       {overlay}
     </div>

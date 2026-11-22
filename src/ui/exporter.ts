@@ -7,7 +7,7 @@ export type ExportFormat = "png" | "pdf" | "print";
 
 const frames = (n: number) => new Promise<void>((res) => { let i = 0; const f = () => (++i >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 const GREY = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#d9d2c7"/></svg>');
-const SKIP = ["pb-sel", "pb-selbar", "pb-lasso", "pb-live", "pb-undo", "pb-toolbar", "pb-format"];
+const SKIP = ["pb-backing", "pb-sel", "pb-selbar", "pb-lasso", "pb-live", "pb-undo", "pb-toolbar", "pb-format"];
 
 /** Draws a box of the board into a PNG data URL. */
 export async function captureRect(rect: Rect, sharpness: number): Promise<string> {

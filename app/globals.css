@@ -86,18 +86,20 @@ button { font: inherit; color: inherit; }
 .pb-savenotice { font-size: 12px; color: var(--pb-muted); padding: 0 6px 11px; white-space: nowrap; }
 
 .pb-table { position: relative; flex: 1; overflow: hidden; background: var(--pb-bg); touch-action: none; }
-.pb-table[data-grid="dots"] { background-image: radial-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1.3px); }
-.pb-table[data-grid="lines"] {
+/* the paper pattern: its own layer, slid with a transform so panning never repaints */
+.pb-paper { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.pb-paper[data-grid="dots"] { background-image: radial-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1.3px); }
+.pb-paper[data-grid="lines"] {
   background-image:
     linear-gradient(color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) 1px, transparent 1px);
 }
 /* lined paper: one rule per line of handwriting */
-.pb-table[data-grid="ruled"] {
+.pb-paper[data-grid="ruled"] {
   background-image: linear-gradient(transparent calc(100% - 1px), color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 100%), transparent) calc(100% - 1px));
 }
 /* graph paper: fine squares, a heavier line every five */
-.pb-table[data-grid="graph"] {
+.pb-paper[data-grid="graph"] {
   --pb-graph-major: color-mix(in srgb, color-mix(in srgb, var(--pb-dot) 72%, var(--pb-ink)) calc(var(--pb-grid-opacity, 1) * 100%), transparent);
   --pb-graph-minor: color-mix(in srgb, var(--pb-dot) calc(var(--pb-grid-opacity, 1) * 60%), transparent);
   background-image:
@@ -106,7 +108,10 @@ button { font: inherit; color: inherit; }
     linear-gradient(var(--pb-graph-minor) 1px, transparent 1px),
     linear-gradient(90deg, var(--pb-graph-minor) 1px, transparent 1px);
 }
+/* panning moves .pb-pan (a pure translation); zooming scales .pb-world inside it */
+.pb-pan { position: absolute; left: 0; top: 0; will-change: transform; }
 .pb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.pb-backing { position: absolute; z-index: 0; pointer-events: none; background: rgba(0,0,0,.004); }
 .pb-item { position: absolute; }
 
 /* Photos: printed with a white border */
@@ -115,7 +120,8 @@ button { font: inherit; color: inherit; }
 [data-theme="dusk"] .pb-photo { padding: 0; border-radius: var(--pb-radius); overflow: hidden; }
 .pb-photo img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .pb-photo__wait { width: 100%; height: 100%; background: color-mix(in srgb, var(--pb-dot) 50%, #fff); }
-.pb-tape { position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; margin-left: -35px; rotate: -4deg; background: rgba(255,255,255,.6); box-shadow: 0 1px 2px rgba(0,0,0,.08); backdrop-filter: blur(1px); }
+.pb-tape { position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; margin-left: -35px; rotate: -4deg; /* no backdrop blur: each one would need its own compositor layer, and hundreds of layers make panning crawl */
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(250,248,242,.62)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 [data-theme="clean"] .pb-tape, [data-theme="dusk"] .pb-tape { display: none; }
 
 /* Links: an index card for a web page */
