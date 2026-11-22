@@ -65,7 +65,10 @@ export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; s
   /** video links: notes pinned to moments (seconds) */
   moments?: { id: string; t: number; text: string }[] };
 
-export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem;
+/** A named area: a labelled frame behind content, used to organise and jump around a tab. */
+export type FrameItem = ItemBase & { kind: "frame"; name: string; color?: string };
+
+export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem | FrameItem;
 export type ItemKind = Item["kind"];
 
 export type Board = {

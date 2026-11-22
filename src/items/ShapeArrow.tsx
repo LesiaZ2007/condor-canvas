@@ -1,8 +1,9 @@
 "use client";
-import type { ArrowItem, Endpoint, Item, ShapeItem, Vec } from "@/model/types";
+import type { ArrowItem, Endpoint, Item, ShapeItem, ShapeKind, Vec } from "@/model/types";
 import { newId } from "@/model/ids";
-import { apply, itemsForTab, nextZ, useBoardStore } from "@/store/boardStore";
-import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
+import { apply, boardStore, itemsForTab, nextZ, useBoardStore } from "@/store/boardStore";
+import { openPanel } from "@/select/selectTool";
+import { registerTool, setTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { arrowEnds, arrowPath, shapeRect } from "./arrows";
 import { bubblePath, shapePoints } from "./shapeGeometry";
 import { isShiftHeld } from "@/input/keys";
@@ -66,9 +67,10 @@ registerTool("shape", {
     const end = ctx.toWorld(e);
     const kind = s.shapeKind;
     const r = { ...shapeRect(start, end, kind !== "line" && isShiftHeld()), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
+    if (kind === "area") { ctx.setPreview(<div className="pb-area pb-area--preview" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }} />); return; }
     ctx.setPreview(
       <div style={{ position: "absolute", left: r.x, top: r.y, width: Math.abs(r.w), height: Math.abs(r.h) }}>
-        <ShapeView item={{ id: "p", tabId: "", kind: "shape", shape: kind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: 0, rot: 0, updatedAt: 0 }} />
+        <ShapeView item={{ id: "p", tabId: "", kind: "shape", shape: kind as ShapeKind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: 0, rot: 0, updatedAt: 0 }} />
       </div>,
     );
   },
@@ -81,7 +83,17 @@ registerTool("shape", {
     const r = { ...shapeRect(start, end, kind !== "line" && isShiftHeld()), flip: kind === "line" && (end.x - start.x) * (end.y - start.y) < 0 };
     start = null;
     if (Math.hypot(r.w, r.h) < 6) return;
-    apply([{ t: "put", item: { id: newId(), tabId: ctx.tabId, kind: "shape", shape: kind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: nextZ(ctx.tabId), rot: 0, updatedAt: 0 } }]);
+    if (kind === "area") {
+      if (r.w < 40 || r.h < 40) return;
+      const id = newId();
+      const n = Object.values(boardStore.getState().items).filter((i) => i.kind === "frame" && i.tabId === ctx.tabId).length + 1;
+      const z = Math.min(0, ...Object.values(boardStore.getState().items).filter((i) => i.tabId === ctx.tabId).map((i) => i.z)) - 1;
+      apply([{ t: "put", item: { id, tabId: ctx.tabId, kind: "frame", name: `Area ${n}`, x: r.x, y: r.y, w: r.w, h: r.h, z, rot: 0, updatedAt: 0 } }]);
+      setTool("select");
+      openPanel("area", { itemIds: [id], strokeRefs: [] });
+      return;
+    }
+    apply([{ t: "put", item: { id: newId(), tabId: ctx.tabId, kind: "shape", shape: kind as ShapeKind, stroke: s.penColor, fill: kind === "line" ? null : s.shapeFill, strokeWidth: s.shapeWidth, dash: s.shapeDash, ...r, z: nextZ(ctx.tabId), rot: 0, updatedAt: 0 } }]);
   },
 });
 

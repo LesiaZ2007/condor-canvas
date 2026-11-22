@@ -156,7 +156,7 @@ export function FillPicker({ value, onPick, label = "Background" }: { value: str
   );
 }
 
-const SHAPES: { v: ShapeKind; label: string; d: ReactNode }[] = [
+const SHAPES: { v: ShapeKind | "area"; label: string; d: ReactNode }[] = [
   { v: "rect", label: "Rectangle", d: <rect x="3" y="5" width="16" height="12" rx="1" /> },
   { v: "round", label: "Rounded", d: <rect x="3" y="5" width="16" height="12" rx="4" /> },
   { v: "ellipse", label: "Ellipse", d: <ellipse cx="11" cy="11" rx="8" ry="6" /> },
@@ -166,9 +166,10 @@ const SHAPES: { v: ShapeKind; label: string; d: ReactNode }[] = [
   { v: "star", label: "Star", d: <path d="M11 3l2.4 5 5.4.6-4 3.7 1.1 5.4L11 15l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" /> },
   { v: "bubble", label: "Speech bubble", d: <path d="M5 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /> },
   { v: "line", label: "Line", d: <path d="M4 18 18 4" /> },
+  { v: "area", label: "Named area", d: <><path d="M3 7V5a1 1 0 0 1 1-1h3M15 4h3a1 1 0 0 1 1 1v2M19 15v2a1 1 0 0 1-1 1h-3M7 18H4a1 1 0 0 1-1-1v-2" /><path d="M7 9.5h6" /></> },
 ];
 
-function ShapeGrid({ value, onPick }: { value: ShapeKind; onPick: (v: ShapeKind) => void }) {
+function ShapeGrid({ value, onPick }: { value: ShapeKind | "area"; onPick: (v: ShapeKind | "area") => void }) {
   return (
     <div className="pb-shapes" role="radiogroup" aria-label="Shape">
       {SHAPES.map((s) => (

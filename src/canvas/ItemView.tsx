@@ -8,6 +8,7 @@ import { LinkCard } from "@/items/LinkCard";
 import { Sticky, TextNote } from "@/items/TextNote";
 import "@/items/noteTools";
 import { ArrowView, ShapeView } from "@/items/ShapeArrow";
+import { AreaView } from "@/items/AreaView";
 
 function body(item: Item): ReactNode {
   switch (item.kind) {
@@ -17,6 +18,7 @@ function body(item: Item): ReactNode {
     case "text": return <TextNote item={item} />;
     case "sticky": return <Sticky item={item} />;
     case "shape": return <ShapeView item={item} />;
+    case "frame": return <AreaView item={item} />;
     default: return null;
   }
 }
