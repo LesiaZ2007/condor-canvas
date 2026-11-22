@@ -36,6 +36,7 @@ export function createPointerRouter(h: RouterHandlers) {
   let spaceHeld = false;
   let tapCandidate = false;
   let tapStart = 0;
+  let panned = false;
 
   const dist = (a: Touch, b: Touch) => Math.hypot(a.x - b.x, a.y - b.y);
   const center = (a: Touch, b: Touch) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -44,8 +45,8 @@ export function createPointerRouter(h: RouterHandlers) {
     if (e.pointerType === "touch") {
       if (penDown) return;
       touches.set(e.pointerId, { x: e.x, y: e.y, sx: e.x, sy: e.y });
-      if (touches.size === 1) tapStart = e.timeStamp;
-      tapCandidate = touches.size === 2;
+      if (touches.size === 1) { tapStart = e.timeStamp; panned = false; }
+      tapCandidate = touches.size === 2 && !panned;
       return;
     }
     if (e.pointerType === "mouse" && (spaceHeld || (e.buttons & 4) !== 0)) {
@@ -65,7 +66,7 @@ export function createPointerRouter(h: RouterHandlers) {
       if (touches.size === 1) {
         h.onPan(e.x - t.x, e.y - t.y);
         t.x = e.x; t.y = e.y;
-        if (Math.hypot(e.x - t.sx, e.y - t.sy) > TAP_SLOP) tapCandidate = false;
+        if (Math.hypot(e.x - t.sx, e.y - t.sy) > TAP_SLOP) { tapCandidate = false; panned = true; }
         return;
       }
       const [a, b] = [...touches.values()];

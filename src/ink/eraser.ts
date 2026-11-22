@@ -16,6 +16,25 @@ export function strokeHit(s: Stroke, p: Vec, radius: number): boolean {
   return false;
 }
 
+/** Erases along the segment from → to, sampled at the eraser radius so fast swipes miss nothing. */
+export function eraseAlong(chunks: InkChunk[], from: Vec, to: Vec, radius: number): Op[] {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / Math.max(radius, 1)));
+  let current = chunks;
+  const out = new Map<string, Op>();
+  for (let i = 0; i <= steps; i++) {
+    const p = { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps };
+    for (const op of eraseAt(current, p, radius)) {
+      out.set(op.t === "put" ? op.item.id : (op as { id: string }).id, op);
+      current = current.flatMap((c) => {
+        if (op.t === "del" && op.id === c.id) return [];
+        if (op.t === "put" && op.item.id === c.id) return [op.item as InkChunk];
+        return [c];
+      });
+    }
+  }
+  return [...out.values()];
+}
+
 /** Stroke eraser: removes whole strokes passing within `radius` of `pt`. */
 export function eraseAt(chunks: InkChunk[], pt: Vec, radius: number): Op[] {
   const ops: Op[] = [];

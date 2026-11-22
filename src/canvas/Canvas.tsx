@@ -5,6 +5,7 @@ import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/sto
 import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
+import { wheelAction } from "./wheel";
 import { toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
@@ -30,16 +31,20 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
   // Switch tabs: take that tab's saved camera.
   useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) setCamera(c); }, [tabId]);
 
-  // Save camera to the tab, debounced, not undoable.
+  // Save camera to the tab, debounced, not undoable; flushed when the canvas goes away.
+  const saveCamera = useRef(() => {});
+  saveCamera.current = () => {
+    const t = boardStore.getState().tabs[tabId];
+    const c = camRef.current;
+    if (t && (t.camera.x !== c.x || t.camera.y !== c.y || t.camera.zoom !== c.zoom)) {
+      apply([{ t: "putTab", tab: { ...t, camera: c } }], { undoable: false });
+    }
+  };
   useEffect(() => {
-    const id = setTimeout(() => {
-      const t = boardStore.getState().tabs[tabId];
-      if (t && (t.camera.x !== camera.x || t.camera.y !== camera.y || t.camera.zoom !== camera.zoom)) {
-        apply([{ t: "putTab", tab: { ...t, camera } }], { undoable: false });
-      }
-    }, 600);
+    const id = setTimeout(() => saveCamera.current(), 600);
     return () => clearTimeout(id);
   }, [camera, tabId]);
+  useEffect(() => () => saveCamera.current(), []);
 
   useEffect(() => {
     const node = el.current;
@@ -88,9 +93,9 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
       e.preventDefault();
       const r = rect();
       const p = { x: e.clientX - r.left, y: e.clientY - r.top };
-      if (e.shiftKey) { setCamera((c) => ({ ...c, x: c.x + e.deltaY / c.zoom })); return; }
-      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
-      setCamera((c) => zoomAt(c, p, factor));
+      const a = wheelAction(e);
+      if ("pan" in a) setCamera((c) => ({ ...c, x: c.x + a.pan.dx / c.zoom, y: c.y + a.pan.dy / c.zoom }));
+      else setCamera((c) => zoomAt(c, p, a.zoom));
     };
     node.addEventListener("pointerdown", onDown);
     node.addEventListener("pointermove", onMove);
@@ -111,15 +116,21 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
     const typing = (t: EventTarget | null) => !!(t as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']");
     const down = (e: KeyboardEvent) => {
       if (typing(e.target)) return;
-      if (e.code === "Space") { router.setSpaceHeld(true); e.preventDefault(); }
+      if (e.code === "Space" && !(e.target as HTMLElement)?.closest?.("button")) { router.setSpaceHeld(true); e.preventDefault(); }
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
     };
     const up = (e: KeyboardEvent) => { if (e.code === "Space") router.setSpaceHeld(false); };
+    const blur = () => router.setSpaceHeld(false);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
   }, [router]);
 
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);

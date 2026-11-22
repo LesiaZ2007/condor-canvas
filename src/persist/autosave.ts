@@ -14,18 +14,24 @@ const isQuota = (e: unknown) => e instanceof DOMException && e.name === "QuotaEx
 
 const JOURNAL = "pb-journal";
 
-function appendJournal(ops: Op[]): void {
+/** The journal always holds exactly the ops not yet confirmed written — never older ones. */
+function writeJournal(ops: Op[]): void {
   try {
-    const prev: Op[] = JSON.parse(localStorage.getItem(JOURNAL) ?? "[]");
-    localStorage.setItem(JOURNAL, JSON.stringify([...prev, ...ops]));
+    if (ops.length) localStorage.setItem(JOURNAL, JSON.stringify(ops));
+    else localStorage.removeItem(JOURNAL);
   } catch { /* storage full or blocked: nothing more we can do during unload */ }
 }
 
-/** Writes ops journaled during a previous unload into IndexedDB, then clears the journal. */
+/** Writes ops journaled during a previous unload into IndexedDB, then clears the journal. Never throws. */
 export async function replayJournal(db: DbHandle): Promise<void> {
   let ops: Op[] = [];
   try { ops = JSON.parse(localStorage.getItem(JOURNAL) ?? "[]"); } catch { ops = []; }
-  if (ops.length) await writeOps(db, ops);
+  if (ops.length) {
+    try { await writeOps(db, ops); } catch {
+      // Write what can be written, skip what can't, so one bad op never blocks start-up.
+      for (const op of ops) { try { await writeOps(db, [op]); } catch { /* skip */ } }
+    }
+  }
   try { localStorage.removeItem(JOURNAL); } catch { /* ignore */ }
 }
 
@@ -43,6 +49,7 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
 
   let busy = false;
   let inflight: Op[] = [];
+  let journaled = false;
   // Starts the write synchronously when idle, so a flush from `pagehide` issues its
   // IndexedDB requests before the page is torn down.
   const flush = (): Promise<void> => {
@@ -62,6 +69,7 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
       try {
         await write(db, ops);
         inflight = [];
+        if (journaled) { writeJournal(buffer); journaled = buffer.length > 0; }
         statusStore.setState({ status: "ok" });
       } catch (e) {
         inflight = [];
@@ -100,7 +108,7 @@ export function startAutosave(db: DbHandle | null, opts: Options = {}) {
   // Browsers may abort IndexedDB work while a page unloads; localStorage writes are synchronous.
   const journalUnsaved = () => {
     const pending = [...inflight, ...buffer];
-    if (pending.length) appendJournal(pending);
+    if (pending.length || journaled) { writeJournal(pending); journaled = pending.length > 0; }
   };
   const onHide = () => { journalUnsaved(); void flush(); };
   const onVis = () => { if (document.visibilityState === "hidden") { journalUnsaved(); void flush(); } };

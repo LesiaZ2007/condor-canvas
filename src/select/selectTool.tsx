@@ -7,7 +7,7 @@ import { newId } from "@/model/ids";
 import { apply, boardStore, itemsForTab, sealHistory, useBoardStore } from "@/store/boardStore";
 import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { strokeBounds } from "@/ink/chunker";
-import { eraseAt, strokeHit } from "@/ink/eraser";
+import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
 } from "./selection";
@@ -106,12 +106,14 @@ registerTool("select", {
 });
 
 let eraseKey = "";
+let eraseLast: Vec = { x: 0, y: 0 };
 const eraseHere = (ctx: ToolContext, p: Vec) => {
   const chunks = itemsForTab(ctx.tabId).filter((i): i is InkChunk => i.kind === "ink");
-  apply(eraseAt(chunks, p, 10 / ctx.camera.zoom), { mergeKey: eraseKey });
+  apply(eraseAlong(chunks, eraseLast, p, 10 / ctx.camera.zoom), { mergeKey: eraseKey });
+  eraseLast = p;
 };
 registerTool("eraser", {
-  down(ctx, e) { eraseKey = newId(); eraseHere(ctx, ctx.toWorld(e)); },
+  down(ctx, e) { eraseKey = newId(); eraseLast = ctx.toWorld(e); eraseHere(ctx, eraseLast); },
   move(ctx, e) { eraseHere(ctx, ctx.toWorld(e)); },
   up() { sealHistory(); },
 });
