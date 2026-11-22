@@ -19,7 +19,8 @@ export function BoardList() {
   useEffect(() => { initApp().then(() => setReady(true)); }, []);
 
   const list = Object.values(boards).sort((a, b) => b.updatedAt - a.updatedAt);
-  const make = () => { const b = createBoard("Untitled board"); router.push(`/b/${b.id}`); };
+  // after the saved boards have loaded: loading replaces the board list, which would drop a board made before it
+  const make = () => void initApp().then(() => { const b = createBoard("Untitled board"); router.push(`/b/${b.id}`); });
   const fileRef = useRef<HTMLInputElement>(null);
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
   const restore = async (file: File | undefined) => {
