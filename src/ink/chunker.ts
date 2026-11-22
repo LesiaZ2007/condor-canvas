@@ -1,4 +1,4 @@
-import type { InkChunk, Rect, Stroke } from "@/model/types";
+import type { InkChunk, Item, Rect, Stroke } from "@/model/types";
 import { newId } from "@/model/ids";
 import { boardStore, nextZ, type Op } from "@/store/boardStore";
 
@@ -28,6 +28,23 @@ export function chunkBounds(strokes: Stroke[]): Rect {
   return { x, y, w: r - x, h: b - y };
 }
 
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const isPenChunk = (i: Item) => i.kind === "ink" && i.strokes.some((s) => !s.highlighter);
+
+/**
+ * Highlights go under pen writing they cross but above the cards (photos, notes) beneath them:
+ * just below the lowest overlapping pen chunk that sits above every overlapping card. Otherwise on top.
+ */
+export function highlightZ(tabId: string, bounds: Rect): number {
+  const under = Object.values(boardStore.getState().items).filter((i) => i.tabId === tabId && overlaps(i, bounds));
+  const cards = under.filter((i) => i.kind !== "ink" && i.kind !== "arrow");
+  const floor = cards.length ? Math.max(...cards.map((i) => i.z)) : -Infinity;
+  const pens = under.filter((i) => isPenChunk(i) && i.z > floor);
+  if (!pens.length) return nextZ(tabId);
+  const lowest = Math.min(...pens.map((i) => i.z));
+  return floor === -Infinity ? lowest - 0.5 : (floor + lowest) / 2;
+}
+
 /** Appends to this tab's open chunk when recent and same tool, else starts a new chunk. */
 export function commitStroke(tabId: string, stroke: Stroke, now: number): Op[] {
   const o = open.get(tabId);
@@ -37,10 +54,12 @@ export function commitStroke(tabId: string, stroke: Stroke, now: number): Op[] {
   if (reuse) {
     const strokes = [...(existing as InkChunk).strokes, stroke];
     chunk = { ...(existing as InkChunk), strokes, ...chunkBounds(strokes) };
+    // a highlight that now also crosses writing drops below it
+    if (stroke.highlighter) chunk.z = Math.min(chunk.z, highlightZ(tabId, chunkBounds([stroke])));
   } else {
     chunk = {
       id: newId(), tabId, kind: "ink", strokes: [stroke], ...chunkBounds([stroke]),
-      z: nextZ(tabId), rot: 0, updatedAt: 0,
+      z: stroke.highlighter ? highlightZ(tabId, chunkBounds([stroke])) : nextZ(tabId), rot: 0, updatedAt: 0,
     };
   }
   open.set(tabId, { chunkId: chunk.id, lastAt: now, highlighter: stroke.highlighter });
