@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { snapshotOnOpen } from "@/history/store";
 import { ingest } from "@/input/usePaste";
 import { enrichPending } from "@/items/linkPreview";
 import { linkDeps } from "@/items/linkPreviewDeps";
@@ -32,6 +33,8 @@ export function BoardView({ boardId }: { boardId: string }) {
       const cur = boardStore.getState().activeTabId;
       if (b && (!cur || !b.tabOrder.includes(cur))) setActiveTab(b.tabOrder[0]);
       setReady(true);
+      // keep how the board looked before this visit's changes
+      if (b) void snapshotOnOpen(boardId);
     });
   }, [boardId]);
 

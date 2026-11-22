@@ -5,6 +5,7 @@ import { IconBack, IconPlus } from "./icons";
 import { deleteTabWithUndo, openMenu } from "./ContextMenu";
 import { SaveNotice } from "./SaveNotice";
 import { SyncNotice } from "./SyncPanel";
+import { HistoryMenu } from "./HistoryMenu";
 import { DisplaySettings } from "./DisplaySettings";
 import { AreasMenu } from "./AreasMenu";
 import { ExportMenu } from "./ExportMenu";
@@ -88,6 +89,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
       <SearchButton boardId={boardId} />
       <InboxTray boardId={boardId} />
       <AreasMenu />
+      <HistoryMenu boardId={boardId} />
       <ExportMenu boardId={boardId} />
       <DisplaySettings boardId={boardId} />
     </header>
