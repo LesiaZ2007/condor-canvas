@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { isRenderAll, onFitRequest, onRenderAll, setPointerWorld, setViewCenter, setViewRect } from "./view";
+import { isRenderAll, onFitRequest, onRenderAll, setPointerWorld, setViewCenter, setViewRect, takePendingFocus } from "./view";
 import { fitCamera } from "@/items/areas";
 import { usePasteAndDrop } from "@/input/usePaste";
 import { useStore } from "zustand";
@@ -63,6 +63,16 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
 
   // Switch tabs: take that tab's saved camera.
   useEffect(() => { const c = boardStore.getState().tabs[tabId]?.camera; if (c) { camRef.current = c; setCamera(c); } }, [tabId]);
+  // A search result on this tab: show it and select it once the tab is open.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const f = takePendingFocus(tabId);
+      if (!f) return;
+      moveCamera(() => fitCamera(f.rect, el.current?.clientWidth ?? 1200, el.current?.clientHeight ?? 800));
+      selStore.setState({ sel: { itemIds: [f.itemId], strokeRefs: [] }, panel: null });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [tabId, moveCamera]);
 
   // Save camera to the tab, debounced, not undoable; flushed when the canvas goes away.
   const saveCamera = useRef(() => {});

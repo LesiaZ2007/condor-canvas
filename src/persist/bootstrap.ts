@@ -7,6 +7,7 @@ import { warmPaths } from "@/ink/pathCache";
 let ready: Promise<void> | null = null;
 let db: DbHandle | null = null;
 const loadedTabs = new Set<string>();
+export const isTabLoaded = (tabId: string) => loadedTabs.has(tabId);
 
 export const getDb = () => db;
 

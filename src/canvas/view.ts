@@ -24,3 +24,8 @@ export const onRenderAll = (f: () => void) => { renderAllListeners.add(f); retur
 let viewRect: Rect = { x: 0, y: 0, w: 1200, h: 800 };
 export const setViewRect = (r: Rect) => { viewRect = r; };
 export const currentViewRect = (): Rect => viewRect;
+
+/** A jump waiting for a tab to open (search results on other tabs or boards). */
+let pendingFocus: { tabId: string; rect: Rect; itemId: string } | null = null;
+export const setPendingFocus = (f: typeof pendingFocus) => { pendingFocus = f; };
+export const takePendingFocus = (tabId: string) => { const f = pendingFocus?.tabId === tabId ? pendingFocus : null; if (f) pendingFocus = null; return f; };
