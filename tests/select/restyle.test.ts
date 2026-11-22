@@ -38,6 +38,12 @@ describe("restyleSelection", () => {
     expect((ops[0] as { item: ImageItem }).item).toMatchObject({ frame: "polaroid", frameColor: "#2e2a26", radius: 12 });
   });
 
+  it("turns a whole note into a heading, normal text or a list", () => {
+    const t: TextItem = { id: "t1", tabId: "t", kind: "text", doc: [{ type: "p", spans: [{ text: "a" }] }, { type: "li", spans: [{ text: "b" }] }], x: 0, y: 0, w: 1, h: 1, z: 0, rot: 0, updatedAt: 0 };
+    const ops = restyleSelection({ itemIds: ["t1"], strokeRefs: [] }, { t1: t }, { textBlock: "h" });
+    expect((ops[0] as { item: TextItem }).item.doc.map((b) => b.type)).toEqual(["h", "h"]);
+  });
+
   it("ignores items the style doesn't apply to", () => {
     expect(restyleSelection({ itemIds: ["st"], strokeRefs: [] }, items, { inkColor: "#fff" })).toEqual([]);
   });

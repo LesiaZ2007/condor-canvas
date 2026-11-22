@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { commitStroke, resetChunker } from "@/ink/chunker";
+import { stackOrder } from "@/canvas/stack";
 import { apply, boardStore, createBoard, resetStore } from "@/store/boardStore";
 import type { ImageItem, InkChunk, Stroke } from "@/model/types";
 
@@ -39,6 +40,17 @@ describe("highlights sit under pen lines", () => {
     apply(commitStroke(tab, stroke("hl1", 900, true), 9000));
     apply(commitStroke(tab, stroke("hl2", 52, true), 9500));
     expect(chunkOf("hl2").z).toBeLessThan(chunkOf("pen").z);
+  });
+
+  it("a highlight over a typed text note goes underneath the text", () => {
+    apply([{ t: "put", item: { id: "note", tabId: tab, kind: "text", doc: [{ type: "p", spans: [{ text: "crest" }] }], x: -10, y: 30, w: 250, h: 40, z: 3, rot: 0, updatedAt: 0 } }]);
+    apply(commitStroke(tab, stroke("hl", 52, true), 9000));
+    expect(chunkOf("hl").z).toBeLessThan(3);
+  });
+
+  it("drawing order uses whole-number layers, so in-between layers still stack correctly", () => {
+    const order = stackOrder([{ id: "a", z: 4.5 }, { id: "b", z: -1 }, { id: "c", z: 5 }, { id: "d", z: 3 }]);
+    expect(order).toEqual({ b: 1, d: 2, a: 3, c: 4 });
   });
 
   it("a highlight away from any writing just goes on top", () => {

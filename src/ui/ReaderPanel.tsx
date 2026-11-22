@@ -34,6 +34,18 @@ export function ReaderPanel({ dark }: { dark: boolean }) {
   const item = useBoardStore((s) => (id ? s.items[id] : undefined)) as LinkItem | undefined;
   const [mode, setMode] = useState<"page" | "reader">("page");
   const [article, setArticle] = useState<Article | { error: string } | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => { try { const w = Number(localStorage.getItem("pb-reader-w")); if (w) setWidth(w); } catch { /* ignore */ } }, []);
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget; el.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => setWidth(Math.min(window.innerWidth * 0.92, Math.max(320, window.innerWidth - ev.clientX)));
+    const up = () => {
+      el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up);
+      setWidth((w) => { try { if (w) localStorage.setItem("pb-reader-w", String(Math.round(w))); } catch { /* ignore */ } return w; });
+    };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+  };
 
   useEffect(() => { if (item) setMode(item.frameable === false ? "reader" : "page"); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -59,7 +71,8 @@ export function ReaderPanel({ dark }: { dark: boolean }) {
   const { site } = splitUrl(item.url);
   const title = item.label || item.title || site;
   return (
-    <aside className="pb-reader" data-no-canvas role="complementary" aria-label="Page viewer">
+    <aside className="pb-reader" data-no-canvas role="complementary" aria-label="Page viewer" style={width ? { width } : undefined}>
+      <div className="pb-reader__grip" role="separator" aria-orientation="vertical" aria-label="Drag to resize" title="Drag to resize" onPointerDown={startResize} />
       <header className="pb-reader__head">
         <div className="pb-reader__title">
           <strong title={title}>{title}</strong>
@@ -80,8 +93,11 @@ export function ReaderPanel({ dark }: { dark: boolean }) {
       </div>
       <div className="pb-reader__body">
         {mode === "page" ? (
+          <>
+          <p className="pb-reader__hint">Page blank? Some sites refuse to show inside other apps. Try <button onClick={() => setMode("reader")}>Reader</button> or Open in browser.</p>
           <iframe key={item.url} src={item.url} title={title} referrerPolicy="no-referrer"
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" />
+          </>
         ) : article === null ? (
           <p className="pb-reader__msg">Loading the article…</p>
         ) : "error" in article ? (

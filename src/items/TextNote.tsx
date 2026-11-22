@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import type { StickyItem, TextItem } from "@/model/types";
 import { apply, boardStore } from "@/store/boardStore";
 import { blocksToHtml, parseEditable, plainOf } from "./textDoc";
-import { beginEdit, commitEdit, editStore, endEdit, STICKY_SIZE, type EditSession } from "./textEditing";
+import { beginEdit, commitEdit, editStore, endEdit, registerFinisher, STICKY_SIZE, type EditSession } from "./textEditing";
 
 /** Live markdown-ish shortcuts: "# " → heading, "- " → list, at the start of a line. */
 function shortcut(root: HTMLElement) {
@@ -56,41 +56,6 @@ function useAutoHeight(id: string, el: RefObject<HTMLDivElement | null>, min: nu
   });
 }
 
-type Align = "left" | "center" | "right";
-
-function FmtButton({ label, onPress, active, children }: { label: string; onPress: () => void; active?: boolean; children: ReactNode }) {
-  return (
-    <button aria-label={label} title={label} aria-pressed={active}
-      onPointerDown={(e: RPE) => { e.preventDefault(); e.stopPropagation(); onPress(); }}>{children}</button>
-  );
-}
-const exec = (cmd: string, arg?: string) => () => { document.execCommand(cmd, false, arg); };
-const ALIGN_PATH: Record<Align, string> = { left: "M2 4h12M2 8h8M2 12h10", center: "M2 4h12M4 8h8M3 12h10", right: "M2 4h12M6 8h8M4 12h10" };
-
-/** Floats above a note while typing; stays the same size at any zoom. */
-function FormatBar({ align, onAlign }: { align: Align; onAlign: (a: Align) => void }) {
-  return (
-    <div className="pb-format" data-no-canvas onPointerDown={(e) => e.stopPropagation()}>
-      <FmtButton label="Bold" onPress={exec("bold")}><b>B</b></FmtButton>
-      <FmtButton label="Italic" onPress={exec("italic")}><i>I</i></FmtButton>
-      <FmtButton label="Underline" onPress={exec("underline")}><u>U</u></FmtButton>
-      <FmtButton label="Strikethrough" onPress={exec("strikeThrough")}><s>S</s></FmtButton>
-      <span className="pb-format__sep" />
-      <FmtButton label="Heading" onPress={exec("formatBlock", "h3")}>H</FmtButton>
-      <FmtButton label="Normal text" onPress={exec("formatBlock", "p")}>¶</FmtButton>
-      <FmtButton label="Bulleted list" onPress={exec("insertUnorderedList")}>•</FmtButton>
-      <span className="pb-format__sep" />
-      {(["left", "center", "right"] as const).map((a) => (
-        <FmtButton key={a} label={`Align ${a}`} active={align === a} onPress={() => onAlign(a)}>
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <path d={ALIGN_PATH[a]} />
-          </svg>
-        </FmtButton>
-      ))}
-    </div>
-  );
-}
-
 export function TextNote({ item }: { item: TextItem }) {
   const html = blocksToHtml(item.doc);
   const { editing, el, session } = useEditing(item, () => { el.current!.innerHTML = html || "<p><br></p>"; });
@@ -104,16 +69,16 @@ export function TextNote({ item }: { item: TextItem }) {
     boxShadow: item.bg ? "var(--pb-shadow)" : undefined,
   };
   const cls = `pb-note pb-font-${item.font ?? "sans"} ${item.bg ? "pb-note--boxed" : ""}`;
+  const finish = () => endEdit(item.id, !el.current || plainOf(parseEditable(el.current)).trim() === "");
+  // The text menu (selection bar) may take focus while the note stays open; a tap on the board ends it.
+  useEffect(() => { if (editing) registerFinisher(finish); return () => { if (editing) registerFinisher(null); }; }); // eslint-disable-line react-hooks/exhaustive-deps
   if (!editing) return <div ref={view} className={cls} style={look} dangerouslySetInnerHTML={{ __html: html }} />;
   return (
-    <>
-      <FormatBar align={item.align ?? "left"} onAlign={(a) => { if (session.current) commitEdit(session.current, { align: a }); }} />
-      <div ref={el} className={`${cls} pb-note--editing`} style={look} contentEditable suppressContentEditableWarning data-no-canvas
-        onKeyUp={(e) => { if (e.key === " ") shortcut(el.current!); }}
-        onKeyDown={(e) => { if (e.key === "Escape") el.current?.blur(); e.stopPropagation(); }}
-        onInput={() => { if (session.current) commitEdit(session.current, { doc: parseEditable(el.current!) }); }}
-        onBlur={() => endEdit(item.id, plainOf(parseEditable(el.current!)).trim() === "")} />
-    </>
+    <div ref={el} className={`${cls} pb-note--editing`} style={look} contentEditable suppressContentEditableWarning data-no-canvas
+      onKeyUp={(e) => { if (e.key === " ") shortcut(el.current!); }}
+      onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); finish(); el.current?.blur(); } e.stopPropagation(); }}
+      onInput={() => { if (session.current) commitEdit(session.current, { doc: parseEditable(el.current!) }); }}
+      onBlur={(e) => { if ((e.relatedTarget as Element | null)?.closest?.(".pb-selbar")) return; finish(); }} />
   );
 }
 

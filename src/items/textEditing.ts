@@ -40,7 +40,34 @@ export const markTapEndedEdit = () => { tapEndedEdit = true; };
 export const consumeTapEndedEdit = () => { const v = tapEndedEdit; tapEndedEdit = false; return v; };
 
 export function endEdit(id: string, empty: boolean): void {
+  finisher = null;
   if (empty && boardStore.getState().items[id]) apply([{ t: "del", id }], { undoable: false });
   sealHistory();
   editStore.setState({ editingId: null, draft: null });
+}
+
+// ---- Finishing an edit from outside (the text menu can hold focus while a note stays open) ----
+let finisher: (() => void) | null = null;
+export const registerFinisher = (fn: (() => void) | null) => { finisher = fn; };
+/** Ends the open note edit, if any (e.g. a tap on the board while focus is in the text menu). */
+export const finishCurrentEdit = () => { const f = finisher; finisher = null; f?.(); };
+
+/**
+ * Bold/italic/… while typing: applies to the highlighted text, or to the whole note when nothing is
+ * highlighted (so the button always visibly does something).
+ */
+export function formatWhileEditing(cmd: string, arg?: string): void {
+  const el = document.querySelector<HTMLElement>(".pb-note--editing");
+  if (!el) return;
+  const sel = window.getSelection();
+  const inside = !!sel && sel.rangeCount > 0 && el.contains(sel.anchorNode);
+  const whole = !inside || sel!.isCollapsed;
+  el.focus();
+  if (whole && sel) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+  document.execCommand(cmd, false, arg);
+  if (whole && sel) sel.collapseToEnd();
 }
