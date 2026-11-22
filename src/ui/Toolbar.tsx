@@ -25,7 +25,7 @@ const TOOLS: { tool: Tool; label: string; key: string; icon: ReactNode }[] = [
   { tool: "sticky", label: "Sticky note", key: "s", icon: <IconSticky /> },
   { tool: "shape", label: "Shape", key: "r", icon: <IconShape /> },
   { tool: "arrow", label: "Arrow", key: "a", icon: <IconArrow /> },
-  { tool: "image", label: "Image", key: "i", icon: <IconImage /> },
+  { tool: "image", label: "Image or PDF", key: "i", icon: <IconImage /> },
 ];
 
 export const STICKY_COLORS = ["#cfe6d4", "#cfe0f2", "#e2d6ef", "#f3e3b5", "#ecdcc0", "#ffffff", "#f4cdbd"];

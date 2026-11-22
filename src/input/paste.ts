@@ -6,6 +6,7 @@ import { videoInfo, videoSize } from "@/items/video";
 export type ClipboardInput = { files: Blob[]; text: string; html: string };
 export type PasteAction =
   | { kind: "images"; files: Blob[] }
+  | { kind: "pdf"; files: Blob[] }
   | { kind: "link"; url: string }
   | { kind: "text"; text: string }
   | { kind: "internal"; token: string };
@@ -14,12 +15,21 @@ const URL_RE = /^(https?:\/\/|www\.)[^\s<>"]+$/i;
 export const isUrl = (s: string) => URL_RE.test(s.trim());
 const normalizeUrl = (s: string) => (s.trim().toLowerCase().startsWith("www.") ? `https://${s.trim()}` : s.trim());
 
+/** A PDF file, by its type or (when the system gives none) by its name. */
+const isPdf = (f: Blob) => f.type === "application/pdf" || (!f.type && /\.pdf$/i.test((f as File).name ?? ""));
+
 /** Decides what a paste or drop contains. Pure, so it can be tested without a browser clipboard. */
 export function classifyClipboard(c: ClipboardInput): PasteAction[] {
   const token = /data-puffin="([^"]+)"/.exec(c.html)?.[1];
   if (token) return [{ kind: "internal", token }];
   const images = c.files.filter((f) => f.type.startsWith("image/"));
-  if (images.length) return [{ kind: "images", files: images }];
+  const pdfs = c.files.filter(isPdf);
+  if (images.length || pdfs.length) {
+    const out: PasteAction[] = [];
+    if (images.length) out.push({ kind: "images", files: images });
+    if (pdfs.length) out.push({ kind: "pdf", files: pdfs });
+    return out;
+  }
   const text = c.text.trim();
   if (!text) return [];
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

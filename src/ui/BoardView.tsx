@@ -66,7 +66,7 @@ export function BoardView({ boardId }: { boardId: string }) {
       <Toast />
       <CropDialog />
       <MeasureDialog />
-      <input ref={fileInput} type="file" accept="image/*" multiple hidden
+      <input ref={fileInput} type="file" accept="image/*,application/pdf,.pdf" multiple hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
