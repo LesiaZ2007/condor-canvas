@@ -9,7 +9,8 @@ import { restyleSelection, type StylePatch } from "@/select/restyle";
 import { reorderLayers, type LayerMove } from "@/select/layers";
 import { deleteSelection } from "@/select/selection";
 import { rotatable } from "@/select/rotate";
-import { editStore } from "@/items/textEditing";
+import { editStore, formatWhileEditing } from "@/items/textEditing";
+import type { Selection } from "@/select/selection";
 import { ColorPicker } from "./ColorPicker";
 import { FontPicker } from "./FontPicker";
 import { HL_PALETTE, INK_PALETTE } from "./colors";
@@ -20,7 +21,13 @@ import {
 type Mark = "bold" | "italic" | "underline" | "strike";
 type SectionDef = { key: string; label: string; body: ReactNode };
 
-function TextMarks({ text, restyle }: { text: TextItem; restyle: (p: StylePatch) => void }) {
+const EXEC: Record<Mark, string> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikeThrough" };
+const BLOCKS: { v: "h" | "p" | "li"; label: string; node: ReactNode }[] = [
+  { v: "h", label: "Heading", node: "H" }, { v: "p", label: "Normal text", node: "¶" }, { v: "li", label: "Bulleted list", node: "•" },
+];
+
+/** One row of text formatting. While typing it acts on the highlighted text (or the whole note if nothing is highlighted). */
+function TextMarks({ text, restyle, editing }: { text: TextItem; restyle: (p: StylePatch) => void; editing: boolean }) {
   const all = (k: Mark) => text.doc.length > 0 && text.doc.every((b) => b.spans.every((s) => s[k]));
   const marks: { k: Mark; node: ReactNode }[] = [
     { k: "bold", node: <b>B</b> }, { k: "italic", node: <i>I</i> }, { k: "underline", node: <u>U</u> }, { k: "strike", node: <s>S</s> },
@@ -28,7 +35,13 @@ function TextMarks({ text, restyle }: { text: TextItem; restyle: (p: StylePatch)
   return (
     <div className="pb-marks">
       {marks.map(({ k, node }) => (
-        <button key={k} className="pb-markbtn" aria-label={k} aria-pressed={all(k)} onClick={() => restyle({ textMark: { [k]: !all(k) } })}>{node}</button>
+        <button key={k} className="pb-markbtn" aria-label={k} aria-pressed={all(k)}
+          onClick={() => (editing ? formatWhileEditing(EXEC[k]) : restyle({ textMark: { [k]: !all(k) } }))}>{node}</button>
+      ))}
+      <span className="pb-format__sep" />
+      {BLOCKS.map((b) => (
+        <button key={b.v} className="pb-markbtn" aria-label={b.label} title={b.label}
+          onClick={() => (editing ? formatWhileEditing(b.v === "li" ? "insertUnorderedList" : "formatBlock", b.v === "h" ? "h3" : b.v === "p" ? "p" : undefined) : restyle({ textBlock: b.v }))}>{b.node}</button>
       ))}
       <span className="pb-format__sep" />
       {(["left", "center", "right"] as const).map((a) => (
@@ -86,12 +99,11 @@ function AreaField({ area }: { area: FrameItem }) {
   );
 }
 
-function sectionsFor(): SectionDef[] {
-  const sel = selStore.getState().sel;
+function sectionsFor(sel: Selection, editing: boolean): SectionDef[] {
   const items = boardStore.getState().items;
   const picked = sel.itemIds.map((id) => items[id]).filter(Boolean);
   const strokes = sel.strokeRefs.flatMap((r) => (items[r.chunkId] as InkChunk | undefined)?.strokes.filter((s) => s.id === r.strokeId) ?? []);
-  const restyle = (p: StylePatch) => apply(restyleSelection(selStore.getState().sel, boardStore.getState().items, p));
+  const restyle = (p: StylePatch) => apply(restyleSelection(sel, boardStore.getState().items, p));
   const layer = (m: LayerMove) => apply(reorderLayers(selStore.getState().sel.itemIds, boardStore.getState().items, m));
   const stroke = strokes[0];
   const text = picked.find((i): i is TextItem => i.kind === "text");
@@ -111,7 +123,7 @@ function sectionsFor(): SectionDef[] {
   ) });
   if (text) out.push({ key: "text", label: "Text", body: (
     <>
-      <TextMarks text={text} restyle={restyle} />
+      <TextMarks text={text} restyle={restyle} editing={editing} />
       <FontPicker value={text.font ?? "sans"} onPick={(v) => restyle({ textFont: v })} />
       <TextSize value={text.size ?? 15} onChange={(v) => restyle({ textSize: v })} />
       <span className="pb-sub">Colour</span>
@@ -155,12 +167,15 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const panel = useStore(selStore, (s) => s.panel);
   const panelFor = useStore(selStore, (s) => s.panelFor);
   // a panel only belongs to the selection it was opened for
-  const open = panelFor === selKey(sel) ? panel : null;
-  const setOpen = (p: string | null) => openPanel(p, sel);
-  if (tool !== "select" || editing || lasso) return null;
-  const b = selectionBounds(sel, items);
+  // While typing in a text note the bar shows that note's text menu (same menu as when it is selected).
+  const editingText = !!editing && items[editing]?.kind === "text";
+  const target: Selection = editingText ? { itemIds: [editing!], strokeRefs: [] } : sel;
+  const open = editingText ? (panelFor === selKey(target) ? panel : "text") : panelFor === selKey(sel) ? panel : null;
+  const setOpen = (p: string | null) => openPanel(p, target);
+  if (editingText ? false : tool !== "select" || editing || lasso) return null;
+  const b = selectionBounds(target, items);
   if (!b) return null;
-  const sections = sectionsFor();
+  const sections = sectionsFor(target, editingText).filter((x) => !editingText || x.key === "text");
   if (!sections.length) return null;
   const topOnScreen = (b.y - cameraY) * zoom;
   const bottomOnScreen = (b.y + b.h - cameraY) * zoom;
@@ -182,7 +197,7 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const current = sections.find((s) => s.key === open);
   return (
     <div className={`pb-selbar ${above && !inside ? "pb-selbar--above" : "pb-selbar--below"}`} data-no-canvas
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => { e.stopPropagation(); if ((e.target as Element).closest("button")) e.preventDefault(); /* buttons keep the note focused */ }}
       style={{
         left, top: inside ? insideY : above ? b.y - gap : b.y + b.h + gap,
         transform: above && !inside ? `scale(${inv}) translateY(-100%)` : `scale(${inv})`,

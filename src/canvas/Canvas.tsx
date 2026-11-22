@@ -4,13 +4,14 @@ import { onFitRequest, setPointerWorld, setViewCenter } from "./view";
 import { fitCamera } from "@/items/areas";
 import { usePasteAndDrop } from "@/input/usePaste";
 import { useStore } from "zustand";
-import { consumeTapEndedEdit, editStore, markTapEndedEdit } from "@/items/textEditing";
+import { consumeTapEndedEdit, editStore, finishCurrentEdit, markTapEndedEdit } from "@/items/textEditing";
 import type { Camera, Item } from "@/model/types";
 import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
 import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
 import { screenToWorld, viewportWorldRect, zoomAt } from "./camera";
 import { visibleItems } from "./culling";
 import { wheelAction } from "./wheel";
+import { stackOrder } from "./stack";
 import { isTyping } from "@/input/typing";
 import { fingersDraw, markPenSeen, toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
@@ -122,6 +123,8 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
         if (active.isContentEditable) markTapEndedEdit();
         active.blur();
       }
+      // focus was in the text menu: the note is still open, so close it now
+      if (editStore.getState().editingId) { markTapEndedEdit(); finishCurrentEdit(); }
       e.preventDefault();
       try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
       rightStart = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
@@ -213,6 +216,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
 
   const items: Item[] = useMemo(() => itemsForTab(tabId, { ...boardStore.getState(), items: itemsMap }), [itemsMap, tabId]);
   // Arrows follow their cards, so their stored box can be stale: always draw them (they are cheap).
+  const order = useMemo(() => stackOrder(items), [items]);
   const view = viewportWorldRect(camera, size.w, size.h);
   // generous margin: React only re-culls every ~120 ms while the view moves
   const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
@@ -231,7 +235,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
         ["--pb-grid-opacity" as string]: gridOpacity,
       }}>
       <div ref={world} className="pb-world" style={{ transform: `translate(${-live.x * live.zoom}px, ${-live.y * live.zoom}px) scale(${live.zoom})`, ["--pb-inv-zoom" as string]: 1 / live.zoom }}>
-        {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} />)}
+        {shown.map((it) => <ItemView key={it.id} item={it} hand={hand} layer={order[it.id]} />)}
         {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} hand={hand} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />

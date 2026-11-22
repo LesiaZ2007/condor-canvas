@@ -16,6 +16,7 @@ export type StylePatch = {
   textBg?: string | null;
   textMark?: { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean };
   textAlign?: "left" | "center" | "right";
+  textBlock?: "h" | "p" | "li";
   imageFrame?: "print" | "none" | "line" | "polaroid";
   imageFrameColor?: string;
   imageRadius?: number;
@@ -43,7 +44,7 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
       ops.push({ t: "put", item: next });
     }
   }
-  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined || p.textBg !== undefined || p.textMark || p.textAlign) {
+  if (p.textFont !== undefined || p.textSize !== undefined || p.textColor !== undefined || p.textBg !== undefined || p.textMark || p.textAlign || p.textBlock) {
     for (const id of sel.itemIds) {
       const it = items[id];
       if (it?.kind !== "text") continue;
@@ -54,6 +55,7 @@ export function restyleSelection(sel: Selection, items: Record<string, Item>, p:
       if (p.textBg !== undefined) next.bg = p.textBg ?? undefined;
       if (p.textMark) next.doc = markAll(next.doc, p.textMark);
       if (p.textAlign) next.align = p.textAlign;
+      if (p.textBlock) next.doc = next.doc.map((b) => ({ ...b, type: p.textBlock! }));
       ops.push({ t: "put", item: next });
     }
   }

@@ -29,7 +29,8 @@ export function chunkBounds(strokes: Stroke[]): Rect {
 }
 
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-const isPenChunk = (i: Item) => i.kind === "ink" && i.strokes.some((s) => !s.highlighter);
+/** "Writing" that highlights go under: pen ink and typed text notes. */
+const isPenChunk = (i: Item) => (i.kind === "ink" && i.strokes.some((s) => !s.highlighter)) || i.kind === "text";
 
 /**
  * Highlights go under pen writing they cross but above the cards (photos, notes) beneath them:
@@ -37,7 +38,7 @@ const isPenChunk = (i: Item) => i.kind === "ink" && i.strokes.some((s) => !s.hig
  */
 export function highlightZ(tabId: string, bounds: Rect): number {
   const under = Object.values(boardStore.getState().items).filter((i) => i.tabId === tabId && overlaps(i, bounds));
-  const cards = under.filter((i) => i.kind !== "ink" && i.kind !== "arrow");
+  const cards = under.filter((i) => i.kind !== "ink" && i.kind !== "arrow" && i.kind !== "text" && i.kind !== "frame");
   const floor = cards.length ? Math.max(...cards.map((i) => i.z)) : -Infinity;
   const pens = under.filter((i) => isPenChunk(i) && i.z > floor);
   if (!pens.length) return nextZ(tabId);
