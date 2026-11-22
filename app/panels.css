@@ -366,6 +366,13 @@ button.pb-measures__tag { pointer-events: auto; cursor: pointer; }
   color: var(--pb-ink); background: color-mix(in srgb, var(--pb-ink) 5%, transparent); user-select: all; word-break: break-all; }
 .pb-sync__off { align-self: flex-start; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; color: #b4463c; cursor: pointer; }
 .pb-sync__row .pb-sync__off { padding: 8px 12px; background: color-mix(in srgb, #b4463c 10%, transparent); }
+/* something that just arrived from another device */
+.pb-arrived { position: absolute; inset: -6px; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 0 calc(2.5px * var(--pb-inv-zoom, 1)) color-mix(in srgb, var(--pb-accent) 70%, transparent), 0 0 18px color-mix(in srgb, var(--pb-accent) 35%, transparent);
+  animation: pb-arrived 8s ease-out forwards; }
+@keyframes pb-arrived { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pb-arrived { animation-duration: 0s; animation-delay: 6s; } }
+.pb-savenotice--arrived { color: var(--pb-accent); }
 .pb-sync__pair { display: block; padding: 12px; border-radius: 12px; text-align: center; font-family: var(--font-mono, ui-monospace, monospace); font-size: 30px; font-weight: 500; letter-spacing: .12em; color: var(--pb-ink); background: color-mix(in srgb, var(--pb-accent) 9%, transparent); user-select: all; }
 .pb-sync__error { margin: 0; font-size: 12.5px; color: #b4463c; }
 .pb-sync__join input { text-transform: uppercase; letter-spacing: .06em; }
