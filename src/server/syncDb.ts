@@ -22,7 +22,16 @@ export const SCHEMA: Query[] = [
       seq bigint NOT NULL DEFAULT nextval('pb_seq'),
       PRIMARY KEY (space, kind, id))`, params: [] },
   { text: "CREATE INDEX IF NOT EXISTS pb_records_space_seq ON pb_records (space, seq)", params: [] },
+  { text: `CREATE TABLE IF NOT EXISTS pb_devices (
+      space text NOT NULL, device text NOT NULL, name text NOT NULL, seen bigint NOT NULL,
+      removed boolean NOT NULL DEFAULT false,
+      PRIMARY KEY (space, device))`, params: [] },
 ];
+
+/** The device says hello: listed with when it last synced. Returns whether it was removed. */
+const SEEN = `INSERT INTO pb_devices (space, device, name, seen) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (space, device) DO UPDATE SET name = EXCLUDED.name, seen = EXCLUDED.seen
+  RETURNING removed`;
 
 /** Newest change wins per record; the changes that lost come back with the version that beat them. */
 const PUSH = `WITH incoming AS (
@@ -30,6 +39,8 @@ const PUSH = `WITH incoming AS (
   up AS (
     INSERT INTO pb_records (space, kind, id, at, deleted, data)
     SELECT $1, kind, id, at, deleted, data FROM incoming
+    -- a device removed on another device can't change anything
+    WHERE NOT EXISTS (SELECT 1 FROM pb_devices d WHERE d.space = $1 AND d.device = $3 AND d.removed)
     ON CONFLICT (space, kind, id) DO UPDATE
       SET at = EXCLUDED.at, deleted = EXCLUDED.deleted, data = EXCLUDED.data, seq = nextval('pb_seq')
       WHERE pb_records.at < EXCLUDED.at
@@ -47,17 +58,34 @@ const toRecord = (r: Record<string, unknown>): ServerRecord => ({
 });
 
 /** Send and receive in one round trip. */
-export async function exchangeWith(run: RunTx, space: string, req: SyncRequest): Promise<SyncResponse> {
+export async function exchangeWith(run: RunTx, space: string, req: SyncRequest, now = Date.now()): Promise<SyncResponse> {
   // duplicates in one batch would make the upsert fail; the last one wins
   const byKey = new Map(req.changes.map((c) => [`${c.kind}:${c.id}`, c]));
   const incoming = JSON.stringify([...byKey.values()].map((c) => ({ kind: c.kind, id: c.id, at: Math.round(c.at), deleted: !!c.deleted, data: c.deleted ? null : c.data })));
-  const [rejectedRows, pulled] = await run([
-    { text: PUSH, params: [space, incoming] },
+  const dev = req.device;
+  const out = await run([
+    ...(dev ? [{ text: SEEN, params: [space, dev.id, dev.name.slice(0, 80), now] }] : []),
+    { text: PUSH, params: [space, incoming, dev?.id ?? ""] },
     { text: PULL, params: [space, req.since, PULL_LIMIT + 1] },
   ]);
+  if (dev && out[0][0]?.removed) throw new SyncError(410, "This device was removed from sync on another device.");
+  const [rejectedRows, pulled] = dev ? out.slice(1) : out;
   const more = pulled.length > PULL_LIMIT;
   const changes = pulled.slice(0, PULL_LIMIT).map(toRecord);
   return { cursor: changes.length ? changes[changes.length - 1].seq : req.since, more, changes, rejected: rejectedRows.map(toRecord) };
+}
+
+export type DeviceRow = { id: string; name: string; seen: number };
+
+/** The devices on a sync, most recently synced first. */
+export async function listDevices(run: RunTx, space: string): Promise<DeviceRow[]> {
+  const [rows] = await run([{ text: "SELECT device, name, seen FROM pb_devices WHERE space = $1 AND NOT removed ORDER BY seen DESC", params: [space] }]);
+  return rows.map((r) => ({ id: String(r.device), name: String(r.name), seen: Number(r.seen) }));
+}
+
+/** Signs a device out of the sync: its next sync is turned away. */
+export async function removeDevice(run: RunTx, space: string, device: string): Promise<void> {
+  await run([{ text: "UPDATE pb_devices SET removed = true WHERE space = $1 AND device = $2", params: [space, device] }]);
 }
 
 export function neonRunner(): RunTx {
@@ -69,9 +97,14 @@ export function neonRunner(): RunTx {
 
 let schemaReady: Promise<unknown> | null = null;
 
-export async function exchange(space: string, req: SyncRequest): Promise<SyncResponse> {
+/** The live database, with its tables made on first use. */
+export async function liveDb(): Promise<RunTx> {
   const run = neonRunner();
   schemaReady ??= run(SCHEMA).catch((e) => { schemaReady = null; throw e; });
   await schemaReady;
-  return exchangeWith(run, space, req);
+  return run;
+}
+
+export async function exchange(space: string, req: SyncRequest): Promise<SyncResponse> {
+  return exchangeWith(await liveDb(), space, req);
 }
