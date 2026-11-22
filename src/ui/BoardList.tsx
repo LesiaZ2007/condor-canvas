@@ -1,6 +1,7 @@
 "use client";
 import { restoreBackup } from "@/persist/backupFile";
 import { BackupError } from "@/persist/backup";
+import { SyncButton } from "./SyncPanel";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBoard, useBoardStore } from "@/store/boardStore";
@@ -32,6 +33,7 @@ export function BoardList() {
       <header className="pb-home__head">
         <PuffinMark size={28} />
         <h1>Puffin Board</h1>
+        <SyncButton />
       </header>
       {ready && list.length === 0 && (
         <p className="pb-home__empty">Start a board for the project you’re collecting things for.</p>

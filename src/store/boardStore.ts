@@ -232,3 +232,8 @@ export function nextZ(tabId: string): number {
   const items = itemsForTab(tabId);
   return items.length ? items[items.length - 1].z + 1 : 0;
 }
+
+/** Changes that arrived from another device: kept exactly as sent (no new timestamps) and not undoable here. */
+export function applyRemote(ops: Op[]): void {
+  if (ops.length) applyRaw(ops);
+}

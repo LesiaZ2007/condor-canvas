@@ -4,6 +4,7 @@ import { addTab, renameBoard, renameTab, reorderTabs, setActiveTab, useBoardStor
 import { IconBack, IconPlus } from "./icons";
 import { deleteTabWithUndo, openMenu } from "./ContextMenu";
 import { SaveNotice } from "./SaveNotice";
+import { SyncNotice } from "./SyncPanel";
 import { DisplaySettings } from "./DisplaySettings";
 import { AreasMenu } from "./AreasMenu";
 import { ExportMenu } from "./ExportMenu";
@@ -83,6 +84,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
         </button>
       </nav>
       <SaveNotice />
+      <SyncNotice />
       <SearchButton boardId={boardId} />
       <InboxTray boardId={boardId} />
       <AreasMenu />
