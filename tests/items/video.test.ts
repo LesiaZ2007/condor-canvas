@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { videoInfo } from "@/items/video";
+import { videoInfo, videoSize, thumbUrl, VIDEO_BAR } from "@/items/video";
 import { linkItem } from "@/input/paste";
 
 describe("videoInfo", () => {
@@ -20,6 +20,16 @@ describe("videoInfo", () => {
   });
   it("ignores other links", () => {
     expect(videoInfo("https://en.wikipedia.org/wiki/Hoopoe")).toBeNull();
+  });
+  it("Shorts are tall 9:16 cards, other videos 16:9", () => {
+    expect(videoInfo("https://www.youtube.com/shorts/dQw4w9WgXcQ")?.vertical).toBe(true);
+    const s = videoSize({ provider: "youtube", id: "x", vertical: true }, 240);
+    expect((s.h - VIDEO_BAR) / s.w).toBeCloseTo(16 / 9, 1);
+    const w = videoSize({ provider: "youtube", id: "x" }, 360);
+    expect(w.w / (w.h - VIDEO_BAR)).toBeCloseTo(16 / 9, 1);
+  });
+  it("uses YouTube's widescreen thumbnail", () => {
+    expect(thumbUrl({ provider: "youtube", id: "abc" })).toContain("/hq720.jpg");
   });
   it("video links are placed as wide 16:9 cards", () => {
     const it = linkItem("t", "https://youtu.be/dQw4w9WgXcQ", { x: 0, y: 0 }, 0);

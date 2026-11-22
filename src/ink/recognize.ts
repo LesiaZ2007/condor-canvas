@@ -1,6 +1,6 @@
 type P = [number, number, number];
 type XY = [number, number];
-export type Recognized = { kind: "line" | "ellipse" | "rect" | "triangle"; points: XY[] };
+export type Recognized = { kind: "line" | "ellipse" | "rect" | "triangle" | "pentagon" | "hexagon" | "star"; points: XY[] };
 
 function perp(p: XY, a: XY, b: XY): number {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -36,6 +36,40 @@ const angleAt = (a: XY, b: XY, c: XY) => {
   return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
 };
 
+const centroid = (pts: XY[]): XY => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+
+/** Snaps the rotation so a corner points straight up when it nearly does. */
+function fitRotation(c: XY, first: XY, n: number): number {
+  let a = Math.atan2(first[1] - c[1], first[0] - c[0]);
+  const step = (2 * Math.PI) / n;
+  const up = -Math.PI / 2;
+  const k = Math.round((a - up) / step);
+  const snapped = up + k * step;
+  if (Math.abs(a - snapped) < (12 * Math.PI) / 180) a = snapped;
+  return a;
+}
+
+/** A regular n-gon fitted to rough corners: same centre, average radius, matching rotation. */
+function regularPolygon(corners: XY[], n: number): XY[] {
+  const c = centroid(corners);
+  const r = corners.reduce((s, p) => s + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / corners.length;
+  const a0 = fitRotation(c, corners[0], n);
+  const pts = Array.from({ length: n }, (_, i) => [c[0] + Math.cos(a0 + (i * 2 * Math.PI) / n) * r, c[1] + Math.sin(a0 + (i * 2 * Math.PI) / n) * r] as XY);
+  return [...pts, pts[0]];
+}
+
+/** A clean five-point star outline from its (rough) outer points. */
+function starPoints(outerPts: XY[]): XY[] {
+  const c = centroid(outerPts);
+  const r = outerPts.reduce((s, p) => s + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / outerPts.length;
+  const a0 = fitRotation(c, outerPts[0], 5);
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const a = a0 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.4 : r;
+    return [c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr] as XY;
+  });
+  return [...pts, pts[0]];
+}
+
 /** Turns a rough line, ellipse, rectangle or triangle into a clean one; anything else returns null. */
 export function recognize(raw: P[]): Recognized | null {
   const pts: XY[] = raw.map(([x, y]) => [x, y]);
@@ -62,6 +96,21 @@ export function recognize(raw: P[]): Recognized | null {
   const sharp = corners.filter((c, i) => angleAt(corners[(i - 1 + corners.length) % corners.length], c, corners[(i + 1) % corners.length]) < 135);
 
   if (sharp.length === 3 && corners.length <= 4) return { kind: "triangle", points: [...sharp, sharp[0]] };
+
+  const angles = corners.map((c, i) => angleAt(corners[(i - 1 + corners.length) % corners.length], c, corners[(i + 1) % corners.length]));
+  // Five very sharp corners: a star drawn as one crossing line (pentagram).
+  if (corners.length === 5 && angles.every((a) => a < 70)) return { kind: "star", points: starPoints(corners) };
+  if (sharp.length === 5 && corners.length <= 6) return { kind: "pentagon", points: regularPolygon(corners, 5) };
+  if (sharp.length === 6 && corners.length <= 7) return { kind: "hexagon", points: regularPolygon(corners, 6) };
+  // Ten corners alternating far / near the centre: a star outline.
+  if (corners.length >= 9 && corners.length <= 11) {
+    const c = centroid(corners);
+    const d = corners.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]));
+    const outer = Math.max(...d);
+    const far = d.map((x) => x > outer * 0.72);
+    const alternates = far.every((f, i) => f !== far[(i + 1) % far.length]);
+    if (alternates || far.filter(Boolean).length === 5) return { kind: "star", points: starPoints(corners.filter((_, i) => far[i])) };
+  }
   if (sharp.length === 4 && corners.length <= 5) {
     const axisAligned = sharp.every((c, i) => {
       const n = sharp[(i + 1) % 4];

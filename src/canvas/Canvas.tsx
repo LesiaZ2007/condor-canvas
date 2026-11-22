@@ -90,7 +90,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       consumeTapEndedEdit();
       if (active && node.contains(active) && active.isContentEditable) { markTapEndedEdit(); active.blur(); }
       e.preventDefault();
-      node.setPointerCapture(e.pointerId);
+      try { node.setPointerCapture(e.pointerId); } catch { /* pointer already gone: still route the event */ }
       router.down(toLike(e, rect()));
     };
     const onMove = (e: PointerEvent) => {

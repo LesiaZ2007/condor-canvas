@@ -11,6 +11,7 @@ import { editStore } from "@/items/textEditing";
 import { arrowEnds } from "@/items/arrows";
 import { angleFromPointer, rotatable, rotateHandlePos } from "./rotate";
 import { isShiftHeld } from "@/input/keys";
+import { videoInfo } from "@/items/video";
 import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
@@ -134,7 +135,7 @@ registerTool("select", {
     if (mode === "resize") {
       const it = resizable(st.sel);
       if (!it) return;
-      apply([{ t: "put", item: resizeItem(it, handle, p, it.kind === "image") }], { mergeKey: dragKey });
+      apply([{ t: "put", item: resizeItem(it, handle, p, it.kind === "image" || (it.kind === "link" && !!videoInfo(it.url))) }], { mergeKey: dragKey });
       moved = true;
     }
   },

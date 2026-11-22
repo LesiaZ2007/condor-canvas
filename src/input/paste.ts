@@ -1,7 +1,7 @@
 import type { Item, LinkItem, TextItem, Vec } from "@/model/types";
 import { newId } from "@/model/ids";
 import { apply, nextZ, type Op } from "@/store/boardStore";
-import { videoInfo, VIDEO_H, VIDEO_W } from "@/items/video";
+import { videoInfo, videoSize } from "@/items/video";
 
 export type ClipboardInput = { files: Blob[]; text: string; html: string };
 export type PasteAction =
@@ -67,7 +67,7 @@ export function pasteInternal(token: string, tabId: string, at: Vec | null): str
 // ---------- making items from pasted links and text ----------
 export function linkItem(tabId: string, url: string, at: Vec, z: number): LinkItem {
   const video = videoInfo(url);
-  return { id: newId(), tabId, kind: "link", url, x: at.x, y: at.y, w: video ? VIDEO_W : 300, h: video ? VIDEO_H : 92, z, rot: 0, updatedAt: 0 };
+  return { id: newId(), tabId, kind: "link", url, x: at.x, y: at.y, ...(video ? videoSize(video) : { w: 300, h: 92 }), z, rot: 0, updatedAt: 0 };
 }
 
 export function textItemFromPlain(tabId: string, text: string, at: Vec, z: number): TextItem {

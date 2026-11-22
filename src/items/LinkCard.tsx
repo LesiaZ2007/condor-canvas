@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apply, boardStore } from "@/store/boardStore";
 import type { LinkItem } from "@/model/types";
-import { embedUrl, thumbUrl, videoInfo, type VideoInfo } from "./video";
+import { embedUrl, fallbackThumb, thumbUrl, videoInfo, videoSize, type VideoInfo } from "./video";
 
 export function splitUrl(url: string): { site: string; rest: string } {
   try {
@@ -41,7 +42,15 @@ export function LinkCard({ item }: { item: LinkItem }) {
 
 function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
   const [playing, setPlaying] = useState(false);
-  const thumb = thumbUrl(video);
+  const [thumb, setThumb] = useState(thumbUrl(video));
+  // Cards made before video support (or resized oddly) snap to the video's shape, keeping their width.
+  useEffect(() => {
+    const want = videoSize(video, item.w);
+    if (Math.abs(want.h - item.h) > 2) {
+      const cur = boardStore.getState().items[item.id];
+      if (cur) apply([{ t: "put", item: { ...cur, h: want.h } }], { undoable: false });
+    }
+  }, [video, item.w, item.h, item.id]);
   const { site } = splitUrl(item.url);
   return (
     <div className="pb-video">
@@ -51,7 +60,9 @@ function VideoCard({ item, video }: { item: LinkItem; video: VideoInfo }) {
             allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         ) : (
           <>
-            {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy" /> : <div className="pb-video__blank" />}
+            {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy"
+              onError={() => { const f = fallbackThumb(video); if (f && f !== thumb) setThumb(f); else setThumb(null); }} />
+              : <div className="pb-video__blank" />}
             <button className="pb-video__play" aria-label="Play video" data-no-canvas
               onPointerDown={(e) => e.stopPropagation()} onClick={() => setPlaying(true)}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>

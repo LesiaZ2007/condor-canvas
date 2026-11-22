@@ -23,6 +23,32 @@ describe("recognize", () => {
   it("a closed three-corner stroke becomes a triangle", () => {
     expect(recognize(poly([[100, 0], [200, 170], [0, 170], [98, 4]]))?.kind).toBe("triangle");
   });
+  const regular = (n: number, r = 100, rot = -Math.PI / 2): [number, number][] => {
+    const pts = Array.from({ length: n }, (_, i) => [150 + Math.cos(rot + (i * 2 * Math.PI) / n) * r, 150 + Math.sin(rot + (i * 2 * Math.PI) / n) * r] as [number, number]);
+    return [...pts, [pts[0][0] + 2, pts[0][1] + 3]];
+  };
+  it("a five-corner stroke becomes a regular pentagon", () => {
+    const r = recognize(poly(regular(5)));
+    expect(r?.kind).toBe("pentagon");
+    expect(r!.points).toHaveLength(6);
+  });
+  it("a six-corner stroke becomes a regular hexagon", () => {
+    expect(recognize(poly(regular(6)))?.kind).toBe("hexagon");
+  });
+  it("a star outline (ten alternating corners) becomes a star", () => {
+    const pts: [number, number][] = Array.from({ length: 10 }, (_, i) => {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 42 : 100;
+      return [150 + Math.cos(a) * r, 150 + Math.sin(a) * r];
+    });
+    expect(recognize(poly([...pts, [pts[0][0] + 2, pts[0][1] + 2]]))?.kind).toBe("star");
+  });
+  it("a five-point star drawn as one crossing line becomes a star", () => {
+    const v = regular(5).slice(0, 5);
+    const order = [0, 2, 4, 1, 3, 0].map((i) => v[i]);
+    const r = recognize(poly([...order.slice(0, -1), [order[5][0] + 2, order[5][1] + 2]]));
+    expect(r?.kind).toBe("star");
+    expect(r!.points).toHaveLength(11);
+  });
   it("a scribble is left alone", () => {
     const scribble: P[] = Array.from({ length: 80 }, (_, i) => [i * 3, Math.sin(i * 0.7) * 40 + Math.cos(i * 1.3) * 25, 0.5]);
     expect(recognize(scribble)).toBeNull();
