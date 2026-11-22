@@ -21,9 +21,9 @@ describe("pen side button and eraser end", () => {
   it("the whole stroke stays an eraser stroke, then the next stroke is back to normal", () => {
     const { h, r } = setup();
     r.down(ev({ buttons: 3 }));
-    r.move(ev({ buttons: 1, x: 10 })); // button let go mid-stroke: still erasing until the pen lifts
+    r.move(ev({ buttons: 1, x: 30 })); // button let go mid-stroke: still erasing until the pen lifts
     expect(r.erasing()).toBe(true);
-    r.up(ev({ buttons: 0, x: 10 }));
+    r.up(ev({ buttons: 0, x: 30 }));
     expect(r.erasing()).toBe(false);
     r.down(ev({ buttons: 1 }));
     expect(r.erasing()).toBe(false);

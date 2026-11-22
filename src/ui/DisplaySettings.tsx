@@ -67,7 +67,8 @@ export function DisplaySettings({ boardId }: { boardId: string }) {
               <button key={v} role="radio" aria-checked={finger === v} onClick={() => setFingerDraw(v)}>{l}</button>
             ))}
           </div>
-          <small className="pb-hint">Auto: one finger draws until this device uses a pen; then the pen draws and fingers move the board.</small>
+          <small className="pb-hint">Auto: one finger draws until this device uses a pen; then the pen draws, and fingers pick up and move things or slide the board.</small>
+          <small className="pb-hint">Pen side button: hold it while drawing to erase, or tap twice to undo. Hold the pen or highlighter still at the end of a line to straighten it.</small>
           <label className="pb-switch">
             <input type="checkbox" checked={tilt} onChange={(e) => put(boardId, { tilt: e.target.checked })} />
             <span>Printed look</span>

@@ -22,6 +22,8 @@ export type RouterHandlers = {
   onTwoFingerTap(): void;
   /** First pen on this device: from then on fingers pan and the pen draws. */
   onPenSeen?(): void;
+  /** Two quick taps with the pen's side button held (undo, as in Samsung Notes). */
+  onPenDoubleTap?(): void;
 };
 
 export type RouterOptions = {
@@ -78,6 +80,9 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
   let lastToolUp = -Infinity;
   let erasing = false;
   let lastEraseUp = -Infinity;
+  /** A side-button press that hasn't moved yet: it may still be a tap rather than an erase. */
+  let pendingErase: PointerLike | null = null;
+  let lastEraseTap = -Infinity;
 
   const dist = (a: Touch, b: Touch) => Math.hypot(a.x - b.x, a.y - b.y);
   const center = (a: Touch, b: Touch) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -121,6 +126,7 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
     toolPointer = e.pointerId;
     toolIsTouch = false;
     erasing = isPenEraser(e);
+    if (erasing) { pendingErase = e; return; }
     if (h.onToolDown(e) === "pan") { toolPointer = null; panPointers.set(e.pointerId, { x: e.x, y: e.y }); }
   }
 
@@ -154,7 +160,13 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
     }
     const p = panPointers.get(e.pointerId);
     if (p) { h.onPan(e.x - p.x, e.y - p.y); p.x = e.x; p.y = e.y; return; }
-    if (e.pointerId === toolPointer) h.onToolMove(e);
+    if (e.pointerId !== toolPointer) return;
+    if (pendingErase) {
+      if (Math.hypot(e.x - pendingErase.x, e.y - pendingErase.y) <= TAP_SLOP) return;
+      h.onToolDown(pendingErase);
+      pendingErase = null;
+    }
+    h.onToolMove(e);
   }
 
   function up(e: PointerLike) {
@@ -179,7 +191,16 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
       toolPointer = null;
       if (e.pointerType === "pen") penDown = false;
       lastToolUp = Date.now();
-      h.onToolUp(e);
+      const pending = pendingErase;
+      pendingErase = null;
+      if (pending && e.timeStamp - pending.timeStamp <= TAP_MS) {
+        // a quick tap with the side button held: two in a row undo; a tap erases nothing
+        if (e.timeStamp - lastEraseTap <= 500) { lastEraseTap = -Infinity; h.onPenDoubleTap?.(); }
+        else lastEraseTap = e.timeStamp;
+      } else {
+        if (pending) h.onToolDown(pending); // a long press in place: erase what's under the pen
+        h.onToolUp(e);
+      }
       if (erasing) lastEraseUp = e.timeStamp;
       erasing = false;
     }
@@ -192,7 +213,8 @@ export function createPointerRouter(h: RouterHandlers, opts: RouterOptions = {})
       toolPointer = null;
       toolIsTouch = false;
       penDown = false;
-      h.onToolUp(e);
+      if (!pendingErase) h.onToolUp(e);
+      pendingErase = null;
       erasing = false;
     }
   }

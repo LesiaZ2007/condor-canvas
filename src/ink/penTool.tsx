@@ -33,6 +33,13 @@ function snap(s: Stroke): Stroke | null {
   return r ? { ...s, points: densify(r.points), snapped: true } : null;
 }
 
+function straighten(s: Stroke): Stroke | null {
+  if (s.points.length < 2) return null;
+  const a = s.points[0], b = s.points[s.points.length - 1];
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) return null;
+  return { ...s, points: densify([[a[0], a[1]], [b[0], b[1]]]), snapped: true };
+}
+
 function makeHandler(highlighter: boolean): ToolHandler {
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   let anchor = { x: 0, y: 0 };
@@ -40,10 +47,10 @@ function makeHandler(highlighter: boolean): ToolHandler {
   const clearHold = () => { if (holdTimer) clearTimeout(holdTimer); holdTimer = undefined; };
   const armHold = () => {
     clearHold();
-    if (highlighter) return;
     holdTimer = setTimeout(() => {
       const cur = live.getState().stroke;
-      const s = cur && snap(cur);
+      // the pen snaps to a clean shape; the highlighter to a straight line (for highlighting text)
+      const s = cur && (highlighter ? straighten(cur) : snap(cur));
       if (s) { snapped = true; live.setState({ stroke: s }); }
     }, HOLD_MS);
   };

@@ -128,6 +128,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
       onPan: (dx, dy) => moveCamera((c) => ({ ...c, x: c.x - dx / c.zoom, y: c.y - dy / c.zoom })),
       onPinch: (center, f) => moveCamera((c) => zoomAt(c, center, f)),
       onTwoFingerTap: () => undo(),
+      onPenDoubleTap: () => undo(),
     }, { touchDraws: () => true });
     return r;
   }, [tabId, moveCamera]);
