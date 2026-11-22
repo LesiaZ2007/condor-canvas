@@ -1,6 +1,6 @@
 import type { Item, Vec } from "@/model/types";
 
-export const rotatable = (it: Item | undefined) => !!it && it.kind !== "ink" && it.kind !== "arrow";
+export const rotatable = (it: Item | undefined) => !!it && it.kind !== "ink" && it.kind !== "arrow" && it.kind !== "frame";
 const center = (it: Item): Vec => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 });
 
 /** Angle in degrees (0 = handle straight up, clockwise positive), in -180..180. */

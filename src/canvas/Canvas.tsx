@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { setPointerWorld, setViewCenter } from "./view";
+import { onFitRequest, setPointerWorld, setViewCenter } from "./view";
+import { fitCamera } from "@/items/areas";
 import { usePasteAndDrop } from "@/input/usePaste";
 import { useStore } from "zustand";
 import { consumeTapEndedEdit, editStore, markTapEndedEdit } from "@/items/textEditing";
@@ -56,6 +57,7 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     if (!raf.current) raf.current = requestAnimationFrame(paint);
     if (!syncTimer.current) syncTimer.current = setTimeout(() => { syncTimer.current = null; setCamera(camRef.current); }, 120);
   }, [paint]);
+  useEffect(() => { onFitRequest((r) => moveCamera(() => fitCamera(r, el.current?.clientWidth ?? 1200, el.current?.clientHeight ?? 800))); return () => onFitRequest(null); }, [moveCamera]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); if (syncTimer.current) clearTimeout(syncTimer.current); }, []);
 
   // Switch tabs: take that tab's saved camera.
@@ -214,7 +216,9 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
   const view = viewportWorldRect(camera, size.w, size.h);
   // generous margin: React only re-culls every ~120 ms while the view moves
   const inView = new Set(visibleItems(items.filter((i) => i.kind !== "arrow"), view, Math.max(view.w, view.h) * 0.6));
-  const shown = items.filter((i) => i.kind === "arrow" || inView.has(i));
+  // named areas sit behind everything else
+  const visible = items.filter((i) => i.kind === "arrow" || inView.has(i));
+  const shown = [...visible.filter((i) => i.kind === "frame"), ...visible.filter((i) => i.kind !== "frame")];
   const live = camRef.current;
   const g = 22 * live.zoom;
   const gridOpacity = live.zoom < 0.35 ? 0 : 1;

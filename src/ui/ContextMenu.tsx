@@ -4,7 +4,7 @@ import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { Vec } from "@/model/types";
 import { apply, boardStore } from "@/store/boardStore";
-import { selStore, clearSelection, isEmpty } from "@/select/selectTool";
+import { selStore, clearSelection, isEmpty, openPanel } from "@/select/selectTool";
 import { deleteSelection } from "@/select/selection";
 import { reorderLayers } from "@/select/layers";
 import { editStore } from "@/items/textEditing";
@@ -37,8 +37,8 @@ function canvasEntries(m: Extract<Menu, { kind: "canvas" }>): Entry[] {
   const out: Entry[] = [];
   if (one?.kind === "text" || one?.kind === "sticky") out.push({ label: "Edit text", run: () => editStore.setState({ editingId: one.id }) });
   if (one?.kind === "link") out.push({ label: "Open link", run: () => window.open(one.url, "_blank", "noopener,noreferrer") });
-  if (one?.kind === "link" || one?.kind === "image") out.push({ label: one.label ? "Edit label" : "Add label", run: () => { setTool("select"); selStore.setState({ panel: "label" }); } });
-  if (one?.kind === "image") out.push({ label: "Border…", run: () => { setTool("select"); selStore.setState({ panel: "border" }); } });
+  if (one?.kind === "link" || one?.kind === "image") out.push({ label: one.label ? "Edit label" : "Add label", run: () => { setTool("select"); openPanel("label"); } });
+  if (one?.kind === "image") out.push({ label: "Border…", run: () => { setTool("select"); openPanel("border"); } });
   if (out.length) out.push("sep");
   out.push(
     { label: "Copy", hint: "Ctrl+C", run: () => void copySelection(false) },

@@ -9,6 +9,7 @@ import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { strokeBounds } from "@/ink/chunker";
 import { editStore } from "@/items/textEditing";
 import { arrowEnds } from "@/items/arrows";
+import { areaHit, containedIn } from "@/items/areas";
 import { angleFromPointer, rotatable, rotateHandlePos } from "./rotate";
 import { isShiftHeld } from "@/input/keys";
 import { videoInfo } from "@/items/video";
@@ -19,14 +20,23 @@ import {
 } from "./selection";
 
 /** panel: which section of the floating selection bar is open (double-tap opens the main one). */
-type SelState = { sel: Selection; lasso: Vec[] | null; panel: string | null };
-export const selStore = createStore<SelState>(() => ({ sel: emptySelection(), lasso: null, panel: null }));
+type SelState = { sel: Selection; lasso: Vec[] | null; panel: string | null; panelFor: string };
+export const selStore = createStore<SelState>(() => ({ sel: emptySelection(), lasso: null, panel: null, panelFor: "" }));
+export const selKey = (s: Selection) => s.itemIds.join(",") + "|" + s.strokeRefs.map((r) => r.strokeId).join(",");
+// A panel closes for good as soon as the selection moves on, so reselecting later doesn't reopen it.
+selStore.subscribe((s) => {
+  if (s.panel && s.panelFor !== selKey(s.sel)) selStore.setState({ panel: null, panelFor: "" });
+});
+
+/** Opens a section of the selection bar for this selection (it closes by itself when the selection changes). */
+export const openPanel = (panel: string | null, sel: Selection = selStore.getState().sel) =>
+  selStore.setState({ sel, panel, panelFor: selKey(sel) });
 const MAIN_PANEL: Partial<Record<string, string>> = { image: "border", link: "label", shape: "shape" };
 
 /** Double-tap: type into notes, or open the main options for anything else. */
 function openItem(id: string, kind: string | undefined): void {
   if (kind === "text" || kind === "sticky") editStore.setState({ editingId: id });
-  else if (kind && MAIN_PANEL[kind]) selStore.setState({ panel: MAIN_PANEL[kind]! });
+  else if (kind && MAIN_PANEL[kind]) openPanel(MAIN_PANEL[kind]!);
 }
 export const clearSelection = () => selStore.setState({ sel: emptySelection(), lasso: null, panel: null });
 export const isEmpty = (s: Selection) => s.itemIds.length === 0 && s.strokeRefs.length === 0;
@@ -57,6 +67,8 @@ export function hitTest(tabId: string, p: Vec, tol: number): Selection | null {
     if (it.kind === "ink") {
       const s = [...it.strokes].reverse().find((st) => strokeHit(st, p, tol));
       if (s) return { itemIds: [], strokeRefs: [{ chunkId: it.id, strokeId: s.id }] };
+    } else if (it.kind === "frame") {
+      if (areaHit(it, p, tol)) return { itemIds: [it.id], strokeRefs: [] };
     } else if (it.kind === "arrow") {
       const [f, t] = arrowEnds(it, boardStore.getState().items);
       if (strokeHit({ id: "", color: "", size: 2, highlighter: false, points: [[f.x, f.y, 0], [t.x, t.y, 0]] }, p, tol * 1.5)) {
@@ -81,6 +93,13 @@ let handle: Handle = "se";
 let dragKey = "";
 let moved = false;
 let lastTap = { id: "", t: 0 };
+/** Things inside selected areas, carried along when the areas move. */
+let carry: string[] = [];
+const carriedBy = (sel: Selection, items: Record<string, Item>) => {
+  const out = new Set<string>();
+  for (const id of sel.itemIds) { const it = items[id]; if (it?.kind === "frame") for (const c of containedIn(it, items)) if (!sel.itemIds.includes(c)) out.add(c); }
+  return [...out];
+};
 
 registerTool("select", {
   down(ctx: ToolContext, e) {
@@ -99,7 +118,11 @@ registerTool("select", {
       if (h) { mode = "resize"; handle = h; return; }
     }
     const b = selectionBounds(sel, items);
-    if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+    // inside a selected area only its outline/tag grab it; the inside belongs to its contents
+    const onlyArea = sel.itemIds.length === 1 && sel.strokeRefs.length === 0 && items[sel.itemIds[0]]?.kind === "frame" ? items[sel.itemIds[0]] : undefined;
+    const grabsSel = onlyArea?.kind === "frame" ? areaHit(onlyArea, p, tol) : true;
+    if (grabsSel && b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+      carry = carriedBy(sel, items);
       const id = sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? sel.itemIds[0] : "";
       const kind = id ? items[id]?.kind : undefined;
       if (id && lastTap.id === id && e.timeStamp - lastTap.t < 400) { openItem(id, kind); lastTap = { id: "", t: 0 }; mode = null; return; }
@@ -112,7 +135,7 @@ registerTool("select", {
       const kind = id ? items[id]?.kind : undefined;
       if (id && lastTap.id === id && e.timeStamp - lastTap.t < 400) { openItem(id, kind); lastTap = { id: "", t: 0 }; mode = null; return; }
       lastTap = { id: id ?? "", t: e.timeStamp };
-      selStore.setState({ sel: hit }); mode = "move"; return;
+      selStore.setState({ sel: hit }); carry = carriedBy(hit, items); mode = "move"; return;
     }
     // By finger, empty board pans (and clears the selection); with a pen or mouse it starts a lasso.
     if (e.pointerType === "touch") { selStore.setState({ sel: emptySelection(), lasso: null }); mode = null; return "pan"; }
@@ -131,7 +154,7 @@ registerTool("select", {
     if (mode === "move") {
       const dx = p.x - last.x, dy = p.y - last.y;
       if (!dx && !dy) return;
-      const ops = moveSelection(st.sel, dx, dy, boardStore.getState().items);
+      const ops = moveSelection({ itemIds: [...st.sel.itemIds, ...carry], strokeRefs: st.sel.strokeRefs }, dx, dy, boardStore.getState().items);
       apply(ops, { mergeKey: dragKey });
       selStore.setState({ sel: remapRefs(st.sel, ops) });
       last = p; moved = true;

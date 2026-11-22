@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
-import type { ImageItem, InkChunk, LinkItem, ShapeItem, TextItem } from "@/model/types";
+import type { FrameItem, ImageItem, InkChunk, LinkItem, ShapeItem, TextItem } from "@/model/types";
 import { apply, boardStore, useBoardStore } from "@/store/boardStore";
 import { useToolStore } from "@/canvas/tools";
-import { selStore, selectionBounds } from "@/select/selectTool";
+import { openPanel, selKey, selStore, selectionBounds } from "@/select/selectTool";
 import { restyleSelection, type StylePatch } from "@/select/restyle";
 import { reorderLayers, type LayerMove } from "@/select/layers";
 import { deleteSelection } from "@/select/selection";
@@ -62,6 +62,30 @@ function ImageBorder({ img, restyle }: { img: ImageItem; restyle: (p: StylePatch
   );
 }
 
+const AREA_COLORS = ["auto", "#24407a", "#3d7a5c", "#a8323e", "#5a4a8a", "#c79a2a", "#8a847c"];
+
+/** Rename and colour a named area. */
+function AreaField({ area }: { area: FrameItem }) {
+  const [name, setName] = useState(area.name);
+  const put = (patch: Partial<FrameItem>) => {
+    const cur = boardStore.getState().items[area.id];
+    if (cur?.kind === "frame") apply([{ t: "put", item: { ...cur, ...patch } }]);
+  };
+  return (
+    <>
+      <input className="pb-labelfield" aria-label="Area name" value={name} autoFocus onChange={(e) => setName(e.target.value)}
+        onBlur={() => { if (name.trim() && name.trim() !== area.name) put({ name: name.trim() }); }}
+        onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+      <div className="pb-popover__row">
+        {AREA_COLORS.map((c) => (
+          <button key={c} className="pb-swatch" aria-label={c === "auto" ? "Theme colour" : `Colour ${c}`} aria-pressed={(area.color ?? "auto") === c}
+            style={{ ["--sw" as string]: c === "auto" ? "var(--pb-muted)" : c }} onClick={() => put({ color: c })} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 function sectionsFor(): SectionDef[] {
   const sel = selStore.getState().sel;
   const items = boardStore.getState().items;
@@ -76,6 +100,8 @@ function sectionsFor(): SectionDef[] {
   const image = picked.length === 1 && picked[0].kind === "image" ? (picked[0] as ImageItem) : null;
   const labelled = picked.length === 1 && (picked[0].kind === "link" || picked[0].kind === "image") ? (picked[0] as LinkItem | ImageItem) : null;
   const out: SectionDef[] = [];
+  const area = picked.length === 1 && picked[0].kind === "frame" ? picked[0] : null;
+  if (area?.kind === "frame") out.push({ key: "area", label: "Area", body: <AreaField key={area.id} area={area} /> });
   if (stroke) out.push({ key: "ink", label: "Ink", body: (
     <>
       <ColorPicker palette={stroke.highlighter ? HL_PALETTE : INK_PALETTE} value={stroke.color} onPick={(c) => restyle({ inkColor: c })} />
@@ -126,11 +152,11 @@ export function SelectionBar({ zoom, cameraX, cameraY, viewW, viewH }:
   const items = useBoardStore((s) => s.items);
   const tool = useToolStore((s) => s.tool);
   const editing = useStore(editStore, (s) => s.editingId);
-  const open = useStore(selStore, (s) => s.panel);
-  const setOpen = (p: string | null) => selStore.setState({ panel: p });
-  const selKey = sel.itemIds.join(",") + "|" + sel.strokeRefs.map((r) => r.strokeId).join(",");
-  // a new selection starts with its options closed (unless a double-tap is opening them)
-  useEffect(() => { selStore.setState({ panel: null }); }, [selKey]);
+  const panel = useStore(selStore, (s) => s.panel);
+  const panelFor = useStore(selStore, (s) => s.panelFor);
+  // a panel only belongs to the selection it was opened for
+  const open = panelFor === selKey(sel) ? panel : null;
+  const setOpen = (p: string | null) => openPanel(p, sel);
   if (tool !== "select" || editing || lasso) return null;
   const b = selectionBounds(sel, items);
   if (!b) return null;

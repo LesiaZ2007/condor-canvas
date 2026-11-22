@@ -51,6 +51,8 @@ export function moveSelection(sel: Selection, dx: number, dy: number, items: Rec
     if (it.kind === "arrow") {
       const sh = (e: Endpoint): Endpoint => ("point" in e ? { point: { x: e.point.x + dx, y: e.point.y + dy } } : e);
       ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy, from: sh(it.from), to: sh(it.to) } });
+    } else if (it.kind === "ink") {
+      ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy, strokes: it.strokes.map((s) => shift(s, dx, dy)) } });
     } else ops.push({ t: "put", item: { ...it, x: it.x + dx, y: it.y + dy } });
   }
   if (sel.strokeRefs.length === 0) return ops;

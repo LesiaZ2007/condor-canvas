@@ -14,7 +14,7 @@ export type ToolState = {
   hlOpacity: number;
   stickyColor: string;
   stickyFont: "hand" | "type";
-  shapeKind: ShapeKind;
+  shapeKind: ShapeKind | "area";
   shapeFill: string | null;
   shapeWidth: number;
   shapeDash: boolean;

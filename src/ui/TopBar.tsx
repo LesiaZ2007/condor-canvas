@@ -5,6 +5,7 @@ import { IconBack, IconPlus } from "./icons";
 import { deleteTabWithUndo, openMenu } from "./ContextMenu";
 import { SaveNotice } from "./SaveNotice";
 import { DisplaySettings } from "./DisplaySettings";
+import { AreasMenu } from "./AreasMenu";
 
 export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => void }) {
   const board = useBoardStore((s) => s.boards[boardId]);
@@ -79,6 +80,7 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
         </button>
       </nav>
       <SaveNotice />
+      <AreasMenu />
       <DisplaySettings boardId={boardId} />
     </header>
   );
