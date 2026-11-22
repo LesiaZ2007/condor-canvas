@@ -60,7 +60,8 @@ export type ArrowItem = ItemBase & { kind: "arrow"; from: Endpoint; to: Endpoint
 export type InkChunk = ItemBase & { kind: "ink"; strokes: Stroke[] };
 
 /** Phase 1: url only. Phase 2 fills title/description/snapshot. */
-export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string; label?: string; labelStyle?: LabelStyle };
+export type LinkItem = ItemBase & { kind: "link"; url: string; title?: string; site?: string; snapshotKey?: string; label?: string; labelStyle?: LabelStyle;
+  description?: string; frameable?: boolean; fetchedAt?: number; previewTries?: number };
 
 export type Item = ImageItem | TextItem | StickyItem | ShapeItem | ArrowItem | InkChunk | LinkItem;
 export type ItemKind = Item["kind"];

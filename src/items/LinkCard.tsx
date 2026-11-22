@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { apply, boardStore } from "@/store/boardStore";
 import type { LinkItem } from "@/model/types";
 import { embedUrl, fallbackThumb, thumbUrl, videoInfo, videoSize, type VideoInfo } from "./video";
+import { imageUrl } from "./blobs";
+import { openReader } from "@/ui/ReaderPanel";
 
 export function splitUrl(url: string): { site: string; rest: string } {
   try {
@@ -21,21 +23,35 @@ function labelStyle(item: LinkItem) {
 }
 const labelClass = (item: LinkItem) => (item.label && item.labelStyle?.font ? `pb-font-${item.labelStyle.font}` : "");
 
-/** A link's label replaces its text; the site and path stay as the small line underneath. */
+/**
+ * A link card: the page's own picture (kept on this device) on top, then its title — or your label,
+ * which always wins — and the site. "Open" shows the page in the side panel.
+ */
 export function LinkCard({ item }: { item: LinkItem }) {
   const video = videoInfo(item.url);
+  const [snap, setSnap] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (item.snapshotKey) imageUrl(item.snapshotKey).then((u) => { if (on) setSnap(u); });
+    return () => { on = false; };
+  }, [item.snapshotKey]);
   if (video) return <VideoCard item={item} video={video} />;
   const { site, rest } = splitUrl(item.url);
   const main = item.label || item.title || site;
+  const sub = item.label || item.title ? item.site || site : rest || item.url;
+  const pending = !item.fetchedAt && (item.previewTries ?? 0) < 3;
   return (
-    <div className="pb-link">
-      <span className="pb-link__mark" aria-hidden="true">{site.charAt(0).toUpperCase()}</span>
-      <span className="pb-link__text">
-        <span className={`pb-link__site ${labelClass(item)}`} style={labelStyle(item)}>{main}</span>
-        <span className="pb-link__path">{main !== site ? site + rest : rest || item.url}</span>
-      </span>
-      <a className="pb-link__open" href={item.url} target="_blank" rel="noreferrer noopener" data-no-canvas
-        onPointerDown={(e) => e.stopPropagation()}>Open</a>
+    <div className={`pb-link ${item.snapshotKey ? "pb-link--snap" : ""}`}>
+      {item.snapshotKey && <div className="pb-link__snap">{snap && <img src={snap} alt="" draggable={false} />}</div>}
+      <div className="pb-link__row">
+        <span className="pb-link__mark" aria-hidden="true">{(item.site || site).charAt(0).toUpperCase()}</span>
+        <span className="pb-link__text">
+          <span className={`pb-link__site ${labelClass(item)}`} style={labelStyle(item)} title={main}>{main}</span>
+          <span className="pb-link__path">{pending ? "Getting page details…" : sub}</span>
+        </span>
+        <button className="pb-link__open" data-no-canvas onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => openReader(item.id)}>Open</button>
+      </div>
     </div>
   );
 }
