@@ -12,6 +12,8 @@ import { clearSelection, isEmpty, selStore } from "@/select/selectTool";
 import { deleteSelection, type Selection } from "@/select/selection";
 import { classifyClipboard, copyItems, pasteInternal, placeLinksAndText, type ClipboardInput } from "./paste";
 import { isTyping } from "./typing";
+import { enrichLink } from "@/items/linkPreview";
+import { linkDeps } from "@/items/linkPreviewDeps";
 import { showToast } from "@/ui/Toast";
 import { reportSaveError } from "@/persist/autosave";
 
@@ -38,7 +40,11 @@ export async function ingest(tabId: string, input: ClipboardInput, at: Vec): Pro
     if (a.kind === "internal") added.push(...pasteInternal(a.token, tabId, null));
   }
   const rest = actions.filter((a) => a.kind === "link" || a.kind === "text");
-  if (rest.length) added.push(...placeLinksAndText(tabId, rest, at));
+  if (rest.length) {
+    const ids = placeLinksAndText(tabId, rest, at);
+    added.push(...ids);
+    for (const id of ids) void enrichLink(id, linkDeps);
+  }
   if (added.length) { setTool("select"); selStore.setState({ sel: { itemIds: added, strokeRefs: [] } }); }
 }
 

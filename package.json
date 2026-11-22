@@ -10,7 +10,9 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@mozilla/readability": "^0.6.0",
     "idb": "^8.0.4",
+    "linkedom": "^0.18.15",
     "next": "^16.4.6",
     "perfect-freehand": "^1.2.3",
     "react": "^19.3.1",

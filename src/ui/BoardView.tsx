@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ingest } from "@/input/usePaste";
+import { enrichPending } from "@/items/linkPreview";
+import { linkDeps } from "@/items/linkPreviewDeps";
 import { viewCenter } from "@/canvas/view";
 import { useRouter } from "next/navigation";
 import { boardStore, setActiveTab, useBoardStore } from "@/store/boardStore";
@@ -11,6 +13,7 @@ import { Canvas } from "@/canvas/Canvas";
 import { themes } from "@/theme/themes";
 import { Toolbar } from "./Toolbar";
 import { ContextMenu } from "./ContextMenu";
+import { ReaderPanel } from "./ReaderPanel";
 import { Toast } from "./Toast";
 
 export function BoardView({ boardId }: { boardId: string }) {
@@ -29,7 +32,15 @@ export function BoardView({ boardId }: { boardId: string }) {
     });
   }, [boardId]);
 
-  useEffect(() => { if (activeTabId) void ensureTabLoaded(activeTabId); }, [activeTabId]);
+  // Load the tab, then fill in any links still waiting for their details (also when back online).
+  useEffect(() => {
+    if (!activeTabId) return;
+    const tab = activeTabId;
+    void ensureTabLoaded(tab).then(() => enrichPending(tab, linkDeps));
+    const online = () => enrichPending(tab, linkDeps);
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [activeTabId]);
 
   if (!ready) return <div className="pb-loading" />;
   if (!board) {
@@ -47,6 +58,7 @@ export function BoardView({ boardId }: { boardId: string }) {
         <Canvas key={activeTabId} tabId={activeTabId} gridStyle={board.grid ?? themes[board.themeId].gridStyle} hand={board.tilt ?? themes[board.themeId].tilt}
           overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
       )}
+      <ReaderPanel dark={board.themeId === "dusk"} />
       <ContextMenu />
       <Toast />
       <input ref={fileInput} type="file" accept="image/*" multiple hidden
