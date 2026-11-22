@@ -18,8 +18,8 @@ export function LinkCard({ item }: { item: LinkItem }) {
     <div className="pb-link">
       <span className="pb-link__mark" aria-hidden="true">{site.charAt(0).toUpperCase()}</span>
       <span className="pb-link__text">
-        <span className="pb-link__site">{item.title ?? site}</span>
-        <span className="pb-link__path">{item.title ? site + rest : rest || item.url}</span>
+        <span className="pb-link__site">{item.label || item.title || site}</span>
+        <span className="pb-link__path">{item.label || item.title ? site + rest : rest || item.url}</span>
       </span>
       <a className="pb-link__open" href={item.url} target="_blank" rel="noreferrer noopener" data-no-canvas
         onPointerDown={(e) => e.stopPropagation()}>Open</a>

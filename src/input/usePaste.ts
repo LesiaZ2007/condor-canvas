@@ -52,6 +52,50 @@ function summary(items: Item[]): string {
 }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+/** Copy (or cut) the selection to the system clipboard — used by the menu, where there is no copy event. */
+export async function copySelection(cut: boolean): Promise<void> {
+  const sel = selStore.getState().sel;
+  if (isEmpty(sel)) return;
+  const items = selectedItems(sel);
+  const token = copyItems(items);
+  const text = summary(items);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      "text/plain": new Blob([text], { type: "text/plain" }),
+      "text/html": new Blob([`<div data-puffin="${token}">${esc(text)}</div>`], { type: "text/html" }),
+    })]);
+  } catch { /* clipboard blocked: the in-app copy still works via the menu's Paste */ lastToken = token; }
+  lastToken = token;
+  if (cut) { apply(deleteSelection(sel, boardStore.getState().items)); clearSelection(); }
+}
+let lastToken: string | null = null;
+
+export function duplicateSelection(tabId: string): void {
+  const sel = selStore.getState().sel;
+  if (isEmpty(sel)) return;
+  const ids = pasteInternal(copyItems(selectedItems(sel)), tabId, null);
+  if (ids.length) selStore.setState({ sel: { itemIds: ids, strokeRefs: [] } });
+}
+
+/** Paste from the menu: reads the system clipboard (images, html, text), falling back to the last in-app copy. */
+export async function pasteFromSystem(tabId: string, at: Vec): Promise<void> {
+  try {
+    const entries = await navigator.clipboard.read();
+    const files: Blob[] = [];
+    let text = "", html = "";
+    for (const it of entries) {
+      for (const type of it.types) {
+        if (type.startsWith("image/")) files.push(await it.getType(type));
+        else if (type === "text/html") html = await (await it.getType(type)).text();
+        else if (type === "text/plain") text = await (await it.getType(type)).text();
+      }
+    }
+    await ingest(tabId, { files, text, html }, at);
+  } catch {
+    if (lastToken) { const ids = pasteInternal(lastToken, tabId, at); if (ids.length) selStore.setState({ sel: { itemIds: ids, strokeRefs: [] } }); }
+  }
+}
+
 export function usePasteAndDrop(tabId: string, el: RefObject<HTMLElement | null>, toWorld: (clientX: number, clientY: number) => Vec) {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -75,6 +119,11 @@ export function usePasteAndDrop(tabId: string, el: RefObject<HTMLElement | null>
     };
     const copy = (e: ClipboardEvent) => onCopy(e, false);
     const cut = (e: ClipboardEvent) => onCopy(e, true);
+    const onKey = (e: KeyboardEvent) => {
+      if (typing(e.target)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { e.preventDefault(); duplicateSelection(tabId); }
+    };
+    document.addEventListener("keydown", onKey);
     document.addEventListener("paste", onPaste);
     document.addEventListener("copy", copy);
     document.addEventListener("cut", cut);
@@ -91,6 +140,7 @@ export function usePasteAndDrop(tabId: string, el: RefObject<HTMLElement | null>
     node?.addEventListener("dragover", over);
     node?.addEventListener("drop", drop);
     return () => {
+      document.removeEventListener("keydown", onKey);
       document.removeEventListener("paste", onPaste);
       document.removeEventListener("copy", copy);
       document.removeEventListener("cut", cut);

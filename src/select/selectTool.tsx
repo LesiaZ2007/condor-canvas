@@ -38,7 +38,7 @@ export function selectionBounds(sel: Selection, items: Record<string, Item>): Re
   return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
 }
 
-function hitTest(tabId: string, p: Vec, tol: number): Selection | null {
+export function hitTest(tabId: string, p: Vec, tol: number): Selection | null {
   const items = itemsForTab(tabId);
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];

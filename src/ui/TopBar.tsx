@@ -2,6 +2,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { addTab, renameBoard, renameTab, reorderTabs, setActiveTab, useBoardStore } from "@/store/boardStore";
 import { IconBack, IconPlus } from "./icons";
+import { deleteTabWithUndo, openMenu } from "./ContextMenu";
 import { SaveNotice } from "./SaveNotice";
 
 export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => void }) {
@@ -53,13 +54,22 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
                 onBlur={() => { if (!cancelled.current) renameTab(id, draft); cancelled.current = false; setEditing(null); }} />
             );
           }
+          const closable = active === id && board.tabOrder.length > 1;
           return (
-            <button key={id} role="tab" aria-selected={active === id} className="pb-tab" draggable
+            <span key={id} className={`pb-tabwrap ${closable ? "pb-tabwrap--closable" : ""}`}>
+            <button role="tab" aria-selected={active === id} className="pb-tab" draggable
               onClick={() => setActiveTab(id)} onDoubleClick={() => startEdit(id)}
-              onContextMenu={(e) => { e.preventDefault(); startEdit(id); }}
+              onContextMenu={(e) => { e.preventDefault(); openMenu({ kind: "tab", x: e.clientX, y: e.clientY, tabId: id, onRename: () => startEdit(id) }); }}
               onDragStart={() => setDragId(id)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(id)}>
               {tab.name}
             </button>
+            {closable && (
+              <button className="pb-tab__close" aria-label={`Delete tab ${tab.name}`} title="Delete tab"
+                onClick={() => void deleteTabWithUndo(id)}>
+                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              </button>
+            )}
+            </span>
           );
         })}
         <button className="pb-tabs__add" aria-label="Add tab"

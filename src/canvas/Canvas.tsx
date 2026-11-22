@@ -13,7 +13,8 @@ import { wheelAction } from "./wheel";
 import { toolHandler, toolStore, type ToolContext } from "./tools";
 import { ItemView } from "./ItemView";
 import { LiveInk } from "@/ink/penTool";
-import { SelectionOverlay } from "@/select/selectTool";
+import { SelectionOverlay, hitTest, selStore } from "@/select/selectTool";
+import { openMenu } from "@/ui/ContextMenu";
 
 const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
   pointerId: e.pointerId,
@@ -116,7 +117,23 @@ export function Canvas({ tabId, gridStyle, hand = true, overlay }: { tabId: stri
     node.addEventListener("wheel", onWheel, { passive: false });
     const onLeave = () => setPointerWorld(null);
     node.addEventListener("pointerleave", onLeave);
+    // Right-click (or long-press on touch): select what's under the pointer, then show the menu.
+    const onMenu = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
+      e.preventDefault();
+      const r = rect();
+      const at = screenToWorld(camRef.current, { x: e.clientX - r.left, y: e.clientY - r.top });
+      const hit = hitTest(tabId, at, 8 / camRef.current.zoom);
+      const sel = selStore.getState().sel;
+      const already = hit && (hit.itemIds.some((id) => sel.itemIds.includes(id)) ||
+        hit.strokeRefs.some((h) => sel.strokeRefs.some((s) => s.strokeId === h.strokeId)));
+      if (hit && !already) { toolStore.setState({ tool: "select" }); selStore.setState({ sel: hit }); }
+      if (!hit) selStore.setState({ sel: { itemIds: [], strokeRefs: [] } });
+      openMenu({ kind: "canvas", x: e.clientX, y: e.clientY, tabId, at });
+    };
+    node.addEventListener("contextmenu", onMenu);
     return () => {
+      node.removeEventListener("contextmenu", onMenu);
       node.removeEventListener("pointerleave", onLeave);
       node.removeEventListener("pointerdown", onDown);
       node.removeEventListener("pointermove", onMove);

@@ -12,6 +12,7 @@ export function ImageCard({ item }: { item: ImageItem }) {
     <div className="pb-photo">
       {src ? <img src={src} alt="" draggable={false} /> : <div className="pb-photo__wait" />}
       {taped && <span className="pb-tape" aria-hidden="true" />}
+      {item.label && <span className="pb-caption">{item.label}</span>}
     </div>
   );
 }

@@ -10,6 +10,8 @@ import { TopBar } from "./TopBar";
 import { Canvas } from "@/canvas/Canvas";
 import { themes } from "@/theme/themes";
 import { Toolbar } from "./Toolbar";
+import { ContextMenu } from "./ContextMenu";
+import { Toast } from "./Toast";
 
 export function BoardView({ boardId }: { boardId: string }) {
   const router = useRouter();
@@ -45,6 +47,8 @@ export function BoardView({ boardId }: { boardId: string }) {
         <Canvas key={activeTabId} tabId={activeTabId} gridStyle={themes[board.themeId].gridStyle} hand={themes[board.themeId].tilt}
           overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
       )}
+      <ContextMenu />
+      <Toast />
       <input ref={fileInput} type="file" accept="image/*" multiple hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];

@@ -41,9 +41,11 @@ function useEditing(item: TextItem | StickyItem, initial: () => void) {
 export function TextNote({ item }: { item: TextItem }) {
   const html = blocksToHtml(item.doc);
   const { editing, el, session } = useEditing(item, () => { el.current!.innerHTML = html || "<p><br></p>"; });
-  if (!editing) return <div className="pb-note" dangerouslySetInnerHTML={{ __html: html }} />;
+  const look = { fontSize: item.size ?? 15, color: item.color ?? undefined };
+  const cls = `pb-note pb-font-${item.font ?? "sans"}`;
+  if (!editing) return <div className={cls} style={look} dangerouslySetInnerHTML={{ __html: html }} />;
   return (
-    <div ref={el} className="pb-note pb-note--editing" contentEditable suppressContentEditableWarning data-no-canvas
+    <div ref={el} className={`${cls} pb-note--editing`} style={look} contentEditable suppressContentEditableWarning data-no-canvas
       onKeyUp={(e) => { if (e.key === " ") shortcut(el.current!); }}
       onKeyDown={(e) => { if (e.key === "Escape") el.current?.blur(); e.stopPropagation(); }}
       onInput={() => {
