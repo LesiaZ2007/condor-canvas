@@ -4,6 +4,7 @@ import type { InkChunk, Item, Vec } from "@/model/types";
 import { newId } from "@/model/ids";
 import { apply, boardStore } from "@/store/boardStore";
 import { addImages, browserDeps } from "@/items/images";
+import { PDF_PAGE_W, renderPdf } from "@/items/pdf";
 import { putImageBlob } from "@/items/blobs";
 import { chunkBounds } from "@/ink/chunker";
 import { setTool } from "@/canvas/tools";
@@ -26,6 +27,26 @@ function filesOf(dt: DataTransfer | null): Blob[] {
   return out;
 }
 
+/** Each PDF becomes a column of page pictures to write on; several PDFs sit side by side. */
+async function addPdfs(tabId: string, files: Blob[], at: Vec): Promise<string[]> {
+  const added: string[] = [];
+  let x = at.x;
+  for (const file of files) {
+    showToast("Opening the PDF…");
+    try {
+      const { pages, total } = await renderPdf(file, (done, of) => { if (of > 1) showToast(`Opening the PDF… page ${done} of ${of}`); });
+      const r = await addImages(tabId, pages, { x, y: at.y }, browserDeps(putImageBlob), { column: true, width: PDF_PAGE_W });
+      added.push(...r.ids);
+      if (r.storageFull) reportSaveError();
+      showToast(total > pages.length ? `Added the first ${pages.length} of ${total} pages.` : `Added ${pages.length === 1 ? "the page" : `${pages.length} pages`}. Write on them with the pen.`);
+      x += PDF_PAGE_W + 60;
+    } catch {
+      showToast("Couldn’t open that PDF. It may be damaged or password-protected.");
+    }
+  }
+  return added;
+}
+
 /** Runs a paste or drop: images, links, text, or our own copied items. Selects what was added. */
 export async function ingest(tabId: string, input: ClipboardInput, at: Vec): Promise<void> {
   const actions = classifyClipboard(input);
@@ -38,6 +59,7 @@ export async function ingest(tabId: string, input: ClipboardInput, at: Vec): Pro
       if (r.storageFull) reportSaveError();
     }
     if (a.kind === "internal") added.push(...pasteInternal(a.token, tabId, null));
+    if (a.kind === "pdf") added.push(...await addPdfs(tabId, a.files, at));
   }
   const rest = actions.filter((a) => a.kind === "link" || a.kind === "text");
   if (rest.length) {

@@ -11,3 +11,6 @@ next-env.d.ts
 .vercel
 
 .env*
+
+# copied from pdfjs-dist on install
+public/pdf.worker.min.mjs
