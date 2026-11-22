@@ -69,7 +69,7 @@ export function TextNote({ item }: { item: TextItem }) {
     boxShadow: item.bg ? "var(--pb-shadow)" : undefined,
   };
   const cls = `pb-note pb-font-${item.font ?? "sans"} ${item.bg ? "pb-note--boxed" : ""}`;
-  const finish = () => endEdit(item.id, !el.current || plainOf(parseEditable(el.current)).trim() === "");
+  const finish = () => endEdit(item.id, !el.current || plainOf(parseEditable(el.current)).trim() === "", session.current);
   // The text menu (selection bar) may take focus while the note stays open; a tap on the board ends it.
   useEffect(() => { if (editing) registerFinisher(finish); return () => { if (editing) registerFinisher(null); }; }); // eslint-disable-line react-hooks/exhaustive-deps
   if (!editing) return <div ref={view} className={cls} style={look} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -93,6 +93,6 @@ export function Sticky({ item }: { item: StickyItem }) {
     <div ref={el} className={`${cls} pb-sticky--editing`} style={look} contentEditable="plaintext-only" suppressContentEditableWarning data-no-canvas
       onKeyDown={(e) => { if (e.key === "Escape") el.current?.blur(); e.stopPropagation(); }}
       onInput={() => { if (session.current) commitEdit(session.current, { text: el.current!.innerText.replace(/\n$/, "") }); }}
-      onBlur={() => endEdit(item.id, el.current!.innerText.trim() === "")} />
+      onBlur={() => endEdit(item.id, el.current!.innerText.trim() === "", session.current)} />
   );
 }

@@ -39,9 +39,10 @@ let tapEndedEdit = false;
 export const markTapEndedEdit = () => { tapEndedEdit = true; };
 export const consumeTapEndedEdit = () => { const v = tapEndedEdit; tapEndedEdit = false; return v; };
 
-export function endEdit(id: string, empty: boolean): void {
+/** An emptied note is removed as part of the same undo step as the typing, so redo can't bring it back empty. */
+export function endEdit(id: string, empty: boolean, session?: EditSession | null): void {
   finisher = null;
-  if (empty && boardStore.getState().items[id]) apply([{ t: "del", id }], { undoable: false });
+  if (empty && boardStore.getState().items[id]) apply([{ t: "del", id }], session ? { mergeKey: session.key } : {});
   sealHistory();
   editStore.setState({ editingId: null, draft: null });
 }

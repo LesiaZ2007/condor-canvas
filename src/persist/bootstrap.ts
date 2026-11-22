@@ -2,6 +2,7 @@
 import { boardStore, deleteTab, hydrate } from "@/store/boardStore";
 import { openDb, loadAll, loadTabItems, type DbHandle } from "./db";
 import { replayJournal, startAutosave } from "./autosave";
+import { removeUnusedBlobs } from "./gc";
 import { warmPaths } from "@/ink/pathCache";
 
 let ready: Promise<void> | null = null;
@@ -23,6 +24,8 @@ export function initApp(): Promise<void> {
           boards: Object.fromEntries(boards.map((b) => [b.id, b])),
           tabs: Object.fromEntries(tabs.map((t) => [t.id, t])),
         });
+        // Pictures whose cards were deleted in earlier sessions (nothing can undo back to them now).
+        void removeUnusedBlobs(db, Object.values(boardStore.getState().items)).catch(() => {});
       }
       startAutosave(db);
     })();
