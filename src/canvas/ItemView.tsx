@@ -4,12 +4,16 @@ import type { Item } from "@/model/types";
 import { InkView } from "@/ink/InkView";
 import { ImageCard } from "@/items/ImageCard";
 import { LinkCard } from "@/items/LinkCard";
+import { Sticky, TextNote } from "@/items/TextNote";
+import "@/items/noteTools";
 
 function body(item: Item): ReactNode {
   switch (item.kind) {
     case "ink": return <InkView chunk={item} />;
     case "image": return <ImageCard item={item} />;
     case "link": return <LinkCard item={item} />;
+    case "text": return <TextNote item={item} />;
+    case "sticky": return <Sticky item={item} />;
     default: return null;
   }
 }

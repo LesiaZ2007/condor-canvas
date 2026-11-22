@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { setPointerWorld, setViewCenter } from "./view";
 import { usePasteAndDrop } from "@/input/usePaste";
+import { useStore } from "zustand";
+import { consumeTapEndedEdit, editStore, markTapEndedEdit } from "@/items/textEditing";
 import type { Camera, Item } from "@/model/types";
 import { apply, boardStore, itemsForTab, undo, redo, useBoardStore } from "@/store/boardStore";
 import { createPointerRouter, type PointerLike } from "@/input/pointerRouter";
@@ -23,6 +25,7 @@ const toLike = (e: PointerEvent, rect: DOMRect): PointerLike => ({
 export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle: "dots" | "lines"; overlay?: ReactNode }) {
   const tab = useBoardStore((s) => s.tabs[tabId]);
   const itemsMap = useBoardStore((s) => s.items);
+  const draft = useStore(editStore, (s) => s.draft);
   const [camera, setCamera] = useState<Camera>(() => tab?.camera ?? { x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ w: 1200, h: 800 });
   const [preview, setPreview] = useState<ReactNode>(null);
@@ -80,6 +83,12 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
     const rect = () => node.getBoundingClientRect();
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("[data-no-canvas]")) return;
+      // We manage focus ourselves: end any open note edit, and stop the browser moving focus
+      // (which would immediately close a note the text tool is about to open).
+      const active = document.activeElement as HTMLElement | null;
+      consumeTapEndedEdit();
+      if (active && node.contains(active) && active.isContentEditable) { markTapEndedEdit(); active.blur(); }
+      e.preventDefault();
       node.setPointerCapture(e.pointerId);
       router.down(toLike(e, rect()));
     };
@@ -160,6 +169,7 @@ export function Canvas({ tabId, gridStyle, overlay }: { tabId: string; gridStyle
       }}>
       <div className="pb-world" style={{ transform: `translate(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px) scale(${camera.zoom})` }}>
         {shown.map((it) => <ItemView key={it.id} item={it} zoom={camera.zoom} />)}
+        {draft && draft.tabId === tabId && !itemsMap[draft.id] && <ItemView key={draft.id} item={draft} zoom={camera.zoom} />}
         <LiveInk />
         <SelectionOverlay tabId={tabId} zoom={camera.zoom} />
         {preview}

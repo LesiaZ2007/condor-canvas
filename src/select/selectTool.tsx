@@ -7,6 +7,7 @@ import { newId } from "@/model/ids";
 import { apply, boardStore, itemsForTab, sealHistory, useBoardStore } from "@/store/boardStore";
 import { registerTool, toolStore, type ToolContext } from "@/canvas/tools";
 import { strokeBounds } from "@/ink/chunker";
+import { editStore } from "@/items/textEditing";
 import { eraseAlong, strokeHit } from "@/ink/eraser";
 import {
   deleteSelection, emptySelection, lassoHit, moveSelection, remapRefs, resizeItem, type Handle, type Selection,
@@ -54,6 +55,7 @@ let last: Vec = { x: 0, y: 0 };
 let handle: Handle = "se";
 let dragKey = "";
 let moved = false;
+let lastTap = { id: "", t: 0 };
 
 registerTool("select", {
   down(ctx: ToolContext, e) {
@@ -68,9 +70,25 @@ registerTool("select", {
       if (h) { mode = "resize"; handle = h; return; }
     }
     const b = selectionBounds(sel, items);
-    if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { mode = "move"; return; }
+    if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+      const id = sel.itemIds.length === 1 && sel.strokeRefs.length === 0 ? sel.itemIds[0] : "";
+      const kind = id ? items[id]?.kind : undefined;
+      if ((kind === "text" || kind === "sticky") && lastTap.id === id && e.timeStamp - lastTap.t < 400) {
+        editStore.setState({ editingId: id }); mode = null; return;
+      }
+      lastTap = { id, t: e.timeStamp };
+      mode = "move"; return;
+    }
     const hit = hitTest(ctx.tabId, p, tol);
-    if (hit) { selStore.setState({ sel: hit }); mode = "move"; return; }
+    if (hit) {
+      const id = hit.itemIds[0];
+      const kind = id ? items[id]?.kind : undefined;
+      if (id && (kind === "text" || kind === "sticky") && lastTap.id === id && e.timeStamp - lastTap.t < 400) {
+        editStore.setState({ editingId: id }); mode = null; return;
+      }
+      lastTap = { id: id ?? "", t: e.timeStamp };
+      selStore.setState({ sel: hit }); mode = "move"; return;
+    }
     selStore.setState({ sel: emptySelection(), lasso: [p] });
     mode = "lasso";
   },

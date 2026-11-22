@@ -99,6 +99,19 @@ button { font: inherit; color: inherit; }
 .pb-link__open { flex: none; align-self: flex-start; font-size: 12px; font-weight: 500; color: var(--pb-accent); text-decoration: none; padding: 4px 8px; border-radius: 6px; }
 .pb-link__open:hover { background: color-mix(in srgb, var(--pb-accent) 9%, transparent); }
 
+/* Typed notes: written straight on the table, no box */
+.pb-note { font-size: 15px; line-height: 1.5; color: var(--pb-ink); max-width: 60ch; outline: none; cursor: default; overflow-wrap: anywhere; }
+.pb-note p, .pb-note ul, .pb-note h3 { margin: 0; }
+.pb-note h3 { font-family: var(--pb-heading); font-weight: 500; font-size: 21px; line-height: 1.25; margin-bottom: 4px; letter-spacing: -0.005em; }
+.pb-note ul { padding-left: 1.15em; }
+.pb-note li::marker { color: var(--pb-muted); }
+.pb-note--editing { cursor: text; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pb-accent) 45%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--pb-card) 55%, transparent); min-height: 1.5em; }
+/* Sticky notes: a square of paper, handwriting */
+.pb-sticky { width: 100%; min-height: 100%; padding: 16px 16px 20px; background: var(--pb-sticky); color: #2b2622; font-family: var(--font-hand); font-size: 23px; line-height: 1.15; white-space: pre-wrap; overflow-wrap: anywhere; outline: none;
+  box-shadow: 0 1px 1px rgba(50,35,20,.10), 0 10px 14px -8px rgba(50,35,20,.25); border-radius: 2px 2px 14px 2px / 2px 2px 10px 2px; }
+[data-theme="clean"] .pb-sticky, [data-theme="dusk"] .pb-sticky { border-radius: var(--pb-radius); }
+.pb-sticky--editing { cursor: text; }
+
 .pb-hl { opacity: .5; mix-blend-mode: multiply; }
 [data-theme="dusk"] .pb-hl { mix-blend-mode: screen; opacity: .35; }
 
