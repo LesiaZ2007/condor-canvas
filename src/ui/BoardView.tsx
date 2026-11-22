@@ -12,6 +12,7 @@ import { TopBar } from "./TopBar";
 import { Canvas } from "@/canvas/Canvas";
 import { themes } from "@/theme/themes";
 import { Toolbar } from "./Toolbar";
+import { UndoButtons } from "./UndoButtons";
 import { ContextMenu } from "./ContextMenu";
 import { ReaderPanel } from "./ReaderPanel";
 import { Toast } from "./Toast";
@@ -56,7 +57,7 @@ export function BoardView({ boardId }: { boardId: string }) {
       <TopBar boardId={boardId} onBack={() => router.push("/")} />
       {activeTabId && board.tabOrder.includes(activeTabId) && (
         <Canvas key={activeTabId} tabId={activeTabId} gridStyle={board.grid ?? themes[board.themeId].gridStyle} hand={board.tilt ?? themes[board.themeId].tilt}
-          overlay={<Toolbar onImage={() => fileInput.current?.click()} />} />
+          overlay={<><UndoButtons /><Toolbar onImage={() => fileInput.current?.click()} /></>} />
       )}
       <ReaderPanel dark={board.themeId === "dusk"} />
       <ContextMenu />

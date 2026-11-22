@@ -25,6 +25,13 @@ export const boardStore = createStore<BoardState>(() => empty());
 export const useBoardStore = <T>(sel: (s: BoardState) => T): T => useStore(boardStore, sel);
 
 const history = new History<Op>();
+/** Whether undo/redo are possible right now (for the on-screen buttons). */
+export const historyState = createStore<{ canUndo: boolean; canRedo: boolean }>(() => ({ canUndo: false, canRedo: false }));
+const syncHistory = () => {
+  const next = { canUndo: history.canUndo(), canRedo: history.canRedo() };
+  const cur = historyState.getState();
+  if (cur.canUndo !== next.canUndo || cur.canRedo !== next.canRedo) historyState.setState(next);
+};
 const listeners = new Set<(ops: Op[]) => void>();
 
 export function subscribeOps(fn: (ops: Op[]) => void): () => void {
@@ -104,7 +111,7 @@ export function apply(ops: Op[], opts: { undoable?: boolean; mergeKey?: string }
   const now = Date.now();
   const stamped = ops.map((o) => stamp(o, now));
   const inv = applyRaw(stamped);
-  if (opts.undoable !== false) { history.record(stamped, inv, opts.mergeKey); mark++; }
+  if (opts.undoable !== false) { history.record(stamped, inv, opts.mergeKey); mark++; syncHistory(); }
 }
 
 let mark = 0;
@@ -135,6 +142,7 @@ export function undo(): void {
   applyRaw(step.inv);
   showTabOf(step.inv, before);
   mark++;
+  syncHistory();
 }
 
 export function redo(): void {
@@ -144,6 +152,7 @@ export function redo(): void {
   applyRaw(step.fwd);
   showTabOf(step.fwd, before);
   mark++;
+  syncHistory();
 }
 
 export const canUndo = () => history.canUndo();
@@ -152,6 +161,7 @@ export const canRedo = () => history.canRedo();
 export function resetStore(state: BoardState = empty()): void {
   boardStore.setState(state, true);
   history.clear();
+  syncHistory();
 }
 
 /** Loads persisted data without emitting ops or history. */

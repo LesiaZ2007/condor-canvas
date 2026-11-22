@@ -224,6 +224,12 @@ html, body { overscroll-behavior: none; }
 .pb-areas-menu__dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .pb-areas-menu__empty { margin: 0; padding: 10px 12px; max-width: 260px; font-size: 13px; color: var(--pb-muted); line-height: 1.4; }
 
+/* ---------- Undo / redo ---------- */
+.pb-undo { position: absolute; top: 12px; left: 12px; z-index: 10; display: flex; gap: 2px; padding: 4px; background: var(--pb-card); border-radius: 13px; box-shadow: 0 1px 2px rgba(50,35,20,.10), 0 8px 22px rgba(50,35,20,.12); }
+.pb-undo button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 9px; background: none; color: var(--pb-ink); cursor: pointer; }
+.pb-undo button:hover:not(:disabled) { background: color-mix(in srgb, var(--pb-ink) 7%, transparent); }
+.pb-undo button:disabled { color: var(--pb-muted); opacity: .45; cursor: default; }
+
 /* ---------- Inbox ---------- */
 .pb-display + .pb-display { margin-left: 0; }
 .pb-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pb-accent); color: var(--pb-card); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
@@ -242,3 +248,9 @@ html, body { overscroll-behavior: none; }
 .pb-inbox__bm { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--pb-line); }
 .pb-inbox__bm p { margin: 0; font-size: 12.5px; color: var(--pb-muted); line-height: 1.4; }
 .pb-inbox__bmlink { align-self: flex-start; padding: 6px 12px; border-radius: 8px; border: 1.5px dashed var(--pb-accent); color: var(--pb-accent); font-size: 13px; font-weight: 500; text-decoration: none; cursor: grab; }
+
+/* ---------- Phones: top-bar panels open as a full-width sheet under the bar, never off-screen ---------- */
+@media (max-width: 640px) {
+  .pb-undo button { width: 42px; height: 42px; }
+  .pb-display__panel, .pb-areas-menu { position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 10px; right: 10px; width: auto !important; max-width: none; max-height: calc(100dvh - 150px); overflow-y: auto; }
+}
