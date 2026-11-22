@@ -8,6 +8,7 @@ import { getBlob } from "@/persist/db";
 import { putImageBlob } from "@/items/blobs";
 import { blobKeysOf } from "@/persist/backup";
 import { markArrivals } from "./arrivals";
+import { deviceName, newDeviceId } from "./device";
 import { changedKeys, keyOf, recordFor, remoteOps, resolveRejected, type Lookup } from "./core";
 import { MAX_CHANGES, type ServerRecord, type SyncRecord, type SyncResponse } from "./protocol";
 
@@ -15,7 +16,8 @@ export type SyncStatus = "off" | "syncing" | "ok" | "offline" | "notReady" | "er
 export const syncStore = createStore<{ status: SyncStatus; code: string | null; lastAt: number | null; message?: string }>(() => ({ status: "off", code: null, lastAt: null }));
 
 const SETTINGS = "pb-sync", OUTBOX = "pb-sync-outbox", UPLOADED = "pb-sync-up";
-type Settings = { code: string; cursor: number };
+/** device: this device's id on the sync (new each time it joins) */
+type Settings = { code: string; cursor: number; device?: string };
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full: retried next time */ } };
 
@@ -49,8 +51,12 @@ function queue(entries: { key: string; at: number }[]) {
   pushTimer = setTimeout(() => void syncNow(), PUSH_DELAY);
 }
 
+const thisDevice = () => settings?.device
+  ? { id: settings.device, name: deviceName(navigator.userAgent, navigator.maxTouchPoints ?? 0) }
+  : undefined;
+
 async function post(code: string, since: number, changes: SyncRecord[]): Promise<SyncResponse> {
-  const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", "x-sync-code": code }, body: JSON.stringify({ since, changes }) });
+  const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", "x-sync-code": code }, body: JSON.stringify({ since, changes, device: thisDevice() }) });
   if (!r.ok) {
     const msg = ((await r.json().catch(() => ({}))) as { error?: string }).error;
     throw Object.assign(new Error(msg ?? "Sync failed."), { status: r.status });
@@ -132,6 +138,8 @@ export function syncNow(): Promise<void> {
       syncStore.setState({ status: "ok", lastAt: Date.now(), message: undefined });
     } catch (e) {
       const status = (e as { status?: number }).status;
+      // removed from the sync on another device: stop here (everything stays on this device)
+      if (status === 410) { disableSync({ tellServer: false }); syncStore.setState({ message: (e as Error).message }); return; }
       syncStore.setState(
         status === 503 ? { status: "notReady", message: (e as Error).message }
           : status === undefined && !navigator.onLine ? { status: "offline" }
@@ -170,14 +178,15 @@ export async function startSync(): Promise<void> {
   const saved = read<Settings | null>(SETTINGS, null);
   if (!saved?.code) return;
   await initApp();
-  settings = saved;
+  settings = saved.device ? saved : { ...saved, device: newDeviceId() };
+  write(SETTINGS, settings);
   begin();
 }
 
 /** Turns sync on with a code (new or from another device) and sends everything on this device. */
 export async function enableSync(code: string): Promise<void> {
   await initApp();
-  settings = { code, cursor: 0 };
+  settings = { code, cursor: 0, device: newDeviceId() };
   write(SETTINGS, settings);
   const s = boardStore.getState();
   const db = getDb();
@@ -192,8 +201,27 @@ export async function enableSync(code: string): Promise<void> {
   begin();
 }
 
-/** Stops syncing on this device; everything stays here. */
-export function disableSync(): void {
+/** The devices on this sync, most recently synced first; `current` marks this one. */
+export async function listSyncDevices(): Promise<{ id: string; name: string; seen: number; current: boolean }[]> {
+  if (!settings) return [];
+  const r = await fetch("/api/sync/devices", { headers: { "x-sync-code": settings.code }, cache: "no-store" });
+  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't reach sync.");
+  const { devices } = (await r.json()) as { devices: { id: string; name: string; seen: number }[] };
+  return devices.map((d) => ({ ...d, current: d.id === settings?.device }));
+}
+
+/** Signs another device out of this sync: it turns sync off the next time it connects. */
+export async function removeSyncDevice(id: string): Promise<void> {
+  if (!settings) return;
+  const r = await fetch("/api/sync/devices", { method: "POST", headers: { "content-type": "application/json", "x-sync-code": settings.code }, body: JSON.stringify({ action: "remove", device: id }) });
+  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't remove that device.");
+}
+
+/** Stops syncing on this device; everything stays here. Unless told not to, takes it off the sync's device list. */
+export function disableSync({ tellServer = true }: { tellServer?: boolean } = {}): void {
+  if (tellServer && settings?.device && typeof fetch === "function") {
+    void fetch("/api/sync/devices", { method: "POST", headers: { "content-type": "application/json", "x-sync-code": settings.code }, body: JSON.stringify({ action: "remove", device: settings.device }) }).catch(() => {});
+  }
   unsubscribe?.(); unsubscribe = null;
   if (pollTimer) clearInterval(pollTimer);
   if (pushTimer) clearTimeout(pushTimer);

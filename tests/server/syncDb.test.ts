@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { exchangeWith, SCHEMA, spaceFor, type RunTx } from "@/server/syncDb";
+import { exchangeWith, listDevices, removeDevice, SCHEMA, spaceFor, type RunTx } from "@/server/syncDb";
 
 // The exact SQL the server runs, on a real Postgres engine.
 let run: RunTx;
@@ -17,6 +17,31 @@ beforeAll(async () => {
 }, 60_000);
 
 const note = (text: string) => ({ id: "n", kind: "sticky", text });
+
+describe("devices on a sync", () => {
+  const S = spaceFor("zzzzzzzzzzzzzzzzzzzzzzzzz");
+  const tablet = { id: "tablet0001", name: "Android tablet · Chrome" };
+  const laptop = { id: "laptop0001", name: "Windows computer · Chrome" };
+
+  it("each device that syncs is listed, most recent first", async () => {
+    await exchangeWith(run, S, { since: 0, changes: [], device: tablet }, 1000);
+    await exchangeWith(run, S, { since: 0, changes: [], device: laptop }, 2000);
+    expect(await listDevices(run, S)).toEqual([{ ...laptop, seen: 2000 }, { ...tablet, seen: 1000 }]);
+  });
+
+  it("a removed device is turned away, and what it sends isn't kept", async () => {
+    await removeDevice(run, S, tablet.id);
+    await expect(exchangeWith(run, S, { since: 0, changes: [{ kind: "item", id: "late", at: 5, data: note("x") }], device: tablet }, 3000))
+      .rejects.toMatchObject({ status: 410 });
+    const after = await exchangeWith(run, S, { since: 0, changes: [], device: laptop }, 4000);
+    expect(after.changes.find((c) => c.id === "late")).toBeUndefined();
+    expect((await listDevices(run, S)).map((d) => d.id)).toEqual([laptop.id]);
+  });
+
+  it("devices on other syncs aren't shown", async () => {
+    expect(await listDevices(run, spaceFor("yyyyyyyyyyyyyyyyyyyyyyyyy"))).toEqual([]);
+  });
+});
 
 describe("sync database", () => {
   it("stores, returns, and lets the newer change win", async () => {

@@ -374,6 +374,14 @@ button.pb-measures__tag { pointer-events: auto; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .pb-arrived { animation-duration: 0s; animation-delay: 6s; } }
 .pb-savenotice--arrived { color: var(--pb-accent); }
 .pb-sync__pair { display: block; padding: 12px; border-radius: 12px; text-align: center; font-family: var(--font-mono, ui-monospace, monospace); font-size: 30px; font-weight: 500; letter-spacing: .12em; color: var(--pb-ink); background: color-mix(in srgb, var(--pb-accent) 9%, transparent); user-select: all; }
+.pb-sync__devices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pb-sync__devices li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--pb-line); }
+.pb-sync__devices li:last-child { border-bottom: 0; }
+.pb-sync__device { font-size: 13.5px; color: var(--pb-ink); }
+.pb-sync__seen { grid-row: 2; font-size: 12px; color: var(--pb-muted); }
+.pb-sync__devices button { grid-column: 2; grid-row: 1 / span 2; border: 0; border-radius: 9px; padding: 7px 11px; font: inherit; font-size: 12.5px; cursor: pointer;
+  background: color-mix(in srgb, #b4463c 9%, transparent); color: #b4463c; }
+.pb-sync__devices button:disabled { opacity: .6; cursor: default; }
 .pb-sync__error { margin: 0; font-size: 12.5px; color: #b4463c; }
 .pb-sync__join input { text-transform: uppercase; letter-spacing: .06em; }
 .pb-sync__join input::placeholder { text-transform: none; letter-spacing: normal; }

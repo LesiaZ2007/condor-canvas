@@ -81,6 +81,24 @@ describe("sync on this device", () => {
     expect(arrivalStore.getState().boards[board.id]).toBeDefined();
   });
 
+  it("says which device it is, and turns sync off here if it was removed on another device", async () => {
+    let device: { id: string; name: string } | undefined;
+    let removed = false;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init!.body)) as SyncRequest;
+      device = body.device;
+      if (removed) return Response.json({ error: "This device was removed from sync on another device." }, { status: 410 });
+      return Response.json(server.exchange(CODE, body));
+    }) as typeof fetch;
+    await enableSync(CODE);
+    await syncNow();
+    expect(device?.id).toMatch(/^[a-z0-9]{12,}$/);
+    expect(device?.name).toBeTruthy();
+    removed = true;
+    await syncNow();
+    expect(syncStore.getState()).toMatchObject({ status: "off", code: null, message: "This device was removed from sync on another device." });
+  });
+
   it("moving around a tab sends nothing", async () => {
     const board = createBoard("C");
     await enableSync(CODE);

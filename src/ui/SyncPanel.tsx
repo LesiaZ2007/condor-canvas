@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { disableSync, enableSync, syncNow, syncStore, type SyncStatus } from "@/sync/engine";
+import { disableSync, enableSync, listSyncDevices, removeSyncDevice, syncNow, syncStore, type SyncStatus } from "@/sync/engine";
+import { timeAgo } from "./format";
 import { formatCode, formatPair, newSyncCode, readTypedCode } from "@/sync/protocol";
 import { arrivalStore, ARRIVAL_MS } from "@/sync/arrivals";
 
@@ -39,6 +40,44 @@ export function SyncNotice({ boardId }: { boardId?: string }) {
   }
   if (status !== "offline" && status !== "error" && status !== "notReady") return null;
   return <span className="pb-savenotice" role="status">{status === "offline" ? "Offline: will sync later" : "Sync paused"}</span>;
+}
+
+type Device = Awaited<ReturnType<typeof listSyncDevices>>[number];
+
+/** Every device on this sync, with when it last synced; others can be signed out. */
+function SyncDevices() {
+  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => listSyncDevices().then((d) => { setDevices(d); setMsg(null); })
+    .catch(() => setMsg(navigator.onLine ? "Couldn’t load the device list." : "You’re offline. Connect to see your devices."));
+  // again after each sync: a device that just joined is listed once its first sync lands
+  const lastAt = useStore(syncStore, (s) => s.lastAt);
+  useEffect(() => { void load(); }, [lastAt]);
+  const remove = async (d: Device) => {
+    setBusy(d.id);
+    try { await removeSyncDevice(d.id); await load(); }
+    catch (e) { setMsg(e instanceof Error ? e.message : "Couldn’t remove that device."); }
+    finally { setBusy(null); }
+  };
+  return (
+    <>
+      <span className="pb-section__title">Devices on this sync</span>
+      {devices && (
+        <ul className="pb-sync__devices">
+          {devices.map((d) => (
+            <li key={d.id}>
+              <span className="pb-sync__device">{d.name}</span>
+              <span className="pb-sync__seen">{d.current ? "This device" : `Synced ${timeAgo(d.seen)}`}</span>
+              {!d.current && <button disabled={busy === d.id} onClick={() => void remove(d)} aria-label={`Remove ${d.name}`}>{busy === d.id ? "Removing…" : "Remove"}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {msg ? <p className="pb-sync__error" role="alert">{msg}</p>
+        : devices && devices.length > 1 && <p className="pb-export__msg">Removing a device turns sync off on it the next time it connects. Its boards stay on it.</p>}
+    </>
+  );
 }
 
 /** Home page: turn sync on, pair another device, or turn it off. */
@@ -111,6 +150,7 @@ export function SyncButton() {
         <div className="pb-display__panel pb-sync__panel" role="dialog" aria-label="Sync">
           {!code ? (
             <>
+              {message && status === "off" && <p className="pb-sync__error" role="alert">{message}</p>}
               <p className="pb-sync__lead">Keep your boards the same on your tablet and laptop.</p>
               <button className="pb-inbox__all" onClick={() => void enableSync(newSyncCode())}>Turn on sync</button>
               <span className="pb-section__title">Already syncing on another device?</span>
@@ -141,6 +181,7 @@ export function SyncButton() {
                 <button onClick={() => void syncNow()}>Sync now</button>
               </div>
               {showFull && <code className="pb-sync__code">{formatCode(code)}</code>}
+              <SyncDevices />
               <p className="pb-export__msg">Anyone with the full code or link can see and change your boards. Keep them private.</p>
               {!confirmOff ? (
                 <button className="pb-sync__off" onClick={() => setConfirmOff(true)}>Turn off sync on this device</button>

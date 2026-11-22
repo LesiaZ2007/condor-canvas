@@ -9,7 +9,9 @@ export type SyncRecord = {
   data?: unknown;
 };
 export type ServerRecord = SyncRecord & { seq: number };
-export type SyncRequest = { since: number; changes: SyncRecord[] };
+/** Which device is syncing, so it can be listed (and removed) on the other devices. */
+export type DeviceInfo = { id: string; name: string };
+export type SyncRequest = { since: number; changes: SyncRecord[]; device?: DeviceInfo };
 export type SyncResponse = {
   /** pass back as `since` next time */
   cursor: number;
@@ -31,6 +33,8 @@ export function invalidRequest(body: unknown): string | null {
   if (typeof b.since !== "number" || !Number.isFinite(b.since) || b.since < 0) return "Bad cursor.";
   if (!Array.isArray(b.changes)) return "Expected a list of changes.";
   if (b.changes.length > MAX_CHANGES) return "Too many changes at once.";
+  if (b.device !== undefined && (!b.device || typeof b.device.id !== "string" || !/^[a-z0-9]{8,40}$/.test(b.device.id) ||
+    typeof b.device.name !== "string" || b.device.name.length > 80)) return "Bad device.";
   for (const c of b.changes) {
     if (!c || !KINDS.has(c.kind) || typeof c.id !== "string" || !c.id || c.id.length > 80) return "Bad change.";
     if (typeof c.at !== "number" || !Number.isFinite(c.at)) return "Bad change time.";
