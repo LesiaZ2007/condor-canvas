@@ -4,6 +4,7 @@ import type { Board, ThemeId } from "@/model/types";
 import { apply, boardStore, useBoardStore } from "@/store/boardStore";
 import { themes, themeVars } from "@/theme/themes";
 import { setFingerDraw, useToolStore } from "@/canvas/tools";
+import { PAPERS } from "@/canvas/grid";
 
 const ORDER: ThemeId[] = ["studio", "clean", "dusk"];
 
@@ -33,7 +34,7 @@ export function DisplaySettings({ boardId }: { boardId: string }) {
 
   return (
     <div className="pb-display" ref={ref}>
-      <button className="pb-display__btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+      <button className="pb-display__btn" aria-label="Display" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <rect x="3" y="4" width="14" height="11" rx="2" /><path d="M7 17.5h6" /><circle cx="8" cy="9" r="1.2" fill="currentColor" stroke="none" /><path d="M10.5 11.5l2-2.5 2 2.5" />
         </svg>
@@ -53,11 +54,11 @@ export function DisplaySettings({ boardId }: { boardId: string }) {
               </button>
             ))}
           </div>
-          <span className="pb-section__title">Grid</span>
-          <div className="pb-seg" role="radiogroup" aria-label="Grid">
-            {(["dots", "lines", "none"] as const).map((g) => (
+          <span className="pb-section__title">Paper</span>
+          <div className="pb-seg pb-seg--paper" role="radiogroup" aria-label="Paper">
+            {PAPERS.map(([g, label]) => (
               <button key={g} role="radio" aria-checked={grid === g} onClick={() => put(boardId, { grid: g })}>
-                {g === "dots" ? "Dots" : g === "lines" ? "Lines" : "None"}
+                {label}
               </button>
             ))}
           </div>
