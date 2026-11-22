@@ -22,18 +22,14 @@ export const IconShape = () => <Icon><rect x="3.5" y="5" width="8.5" height="8.5
 export const IconArrow = () => <Icon><path d="M4 15.5C7 9.5 10 7 15.5 5" /><path d="M11 4.4l4.5.6-1.6 4.2" /></Icon>;
 export const IconImage = () => <Icon><rect x="3" y="4.5" width="14" height="11" rx="1.2" /><path d="m4.5 14 4-4 3 3 2-2 2.5 2.5" /><circle cx="13" cy="8" r="1.2" /></Icon>;
 
-/** The condor mark, in line art: shoulders, scalloped ruff, bare head with a comb, hooked beak. Drawn in the text colour. */
+/** The condor mark, in line art: shoulders topped by a scalloped ruff, round head, hooked beak. Drawn in the text colour. */
 export function CondorMark({ size = 22 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3.6 31.2C3.6 27 4.9 24.2 7 22.8M28.4 31.2c0-4.2-1.3-7-3.4-8.4" />
-      <path d="M10.4 31.2q.8-3.4 3.1-5.1M21.6 31.2q-.8-3.4-3.1-5.1" />
-      <path d="M6.4 22.4a1.9 1.9 0 0 1 3-2.5a1.9 1.9 0 0 1 3.2-1.4a1.9 1.9 0 0 1 3.4-.5a1.9 1.9 0 0 1 3.4.5a1.9 1.9 0 0 1 3.2 1.4a1.9 1.9 0 0 1 3 2.5Q16 26.4 6.4 22.4z" />
-      <path d="M12.6 15.6l-.4 2.5M18.6 15.2l.4 2.6" />
-      <ellipse cx="15.2" cy="10.8" rx="6.1" ry="5.3" />
-      <path d="M20.75 8.6c3.75-.8 6.35 1 6.35 4 0 1.2-.5 2.2-1.5 2.8 0-1.4-1-2.2-2.4-2.3l-2.45-.1" />
-      <path d="M11 7c.5-3.4 3.5-4 4.5-2.4 1-1.2 3.5-.8 3 1.7" />
-      <circle cx="17.4" cy="9.8" r=".95" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 31C4 26 5.2 23 7 21.5a2.4 2.4 0 0 1 4.4-2.2a2.4 2.4 0 0 1 4.6-.6a2.4 2.4 0 0 1 4.6.6a2.4 2.4 0 0 1 4.4 2.2C26.8 23 28 26 28 31" />
+      <circle cx="14" cy="11" r="5" />
+      <path d="M18.6 9c3.5-.6 5.9 1.2 5.9 4 0 1-.4 1.9-1.2 2.5 0-1.3-.9-2-2.1-2.1l-2.6-.2" />
+      <circle cx="15.6" cy="10.2" r="1.1" fill="currentColor" stroke="none" />
     </svg>
   );
 }
