@@ -161,6 +161,12 @@ export function renameTab(id: string, name: string): void {
   apply([{ t: "putTab", tab: { ...tab, name: name.trim() } }]);
 }
 
+export function renameBoard(id: string, name: string): void {
+  const board = boardStore.getState().boards[id];
+  if (!board || !name.trim() || board.name === name.trim()) return;
+  apply([{ t: "putBoard", board: { ...board, name: name.trim() } }]);
+}
+
 export function reorderTabs(boardId: string, order: string[]): void {
   const board = boardStore.getState().boards[boardId];
   apply([{ t: "putBoard", board: { ...board, tabOrder: order } }]);
