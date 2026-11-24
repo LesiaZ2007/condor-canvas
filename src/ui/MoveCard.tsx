@@ -37,7 +37,12 @@ export function MoveCard() {
   const host = new URL(NEW_ORIGIN).host;
   const go = async () => {
     setBusy(true); setMsg(null);
-    try { location.href = await sendEverything(); }
+    try {
+      const link = await sendEverything();
+      // moved: coming back to this copy later shouldn't ask again
+      if (kind === "address") try { localStorage.setItem(MOVE_DISMISSED, "1"); } catch { /* storage unavailable */ }
+      location.href = link;
+    }
     catch (e) { setMsg(e instanceof Error ? e.message : "Couldn’t move your boards. Try again."); setBusy(false); }
   };
   const dismiss = () => {
