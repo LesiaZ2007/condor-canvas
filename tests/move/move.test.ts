@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyPrefs, collectPrefs, isLegacyHost, moveLink, readSyncHash } from "@/move/move";
+import { applyPrefs, collectPrefs, isLegacyHost, moveKind, moveLink, readSyncHash } from "@/move/move";
 
 const CODE = "abcdefghijklmnopqrstuvwxy";
 
@@ -11,12 +11,18 @@ describe("moving from Puffin Board's address to Condor Canvas", () => {
     expect(isLegacyHost("condor-canvas.vercel.app")).toBe(false);
   });
 
+  it("the Puffin Board address is renamed, the earlier Condor address only offers the new one", () => {
+    expect(moveKind("puffin-board.vercel.app")).toBe("rename");
+    expect(moveKind("condor-canvas.vercel.app")).toBe("address");
+    expect(moveKind("condor.lastivka.dev")).toBeNull();
+  });
+
   it("the link carries the sync code and this device's settings, and the new address reads them back", () => {
     localStorage.setItem("cc-finger-draw", "off");
     localStorage.setItem("cc-pen-seen", "1");
     localStorage.setItem("cc-sync", '{"code":"secret"}'); // not a setting to copy: sync is joined from the code
-    const link = moveLink(CODE, collectPrefs(), "https://condor-canvas.vercel.app");
-    expect(link.startsWith("https://condor-canvas.vercel.app/sync#abcdefghijklmnopqrstuvwxy&p=")).toBe(true);
+    const link = moveLink(CODE, collectPrefs(), "https://condor.lastivka.dev");
+    expect(link.startsWith("https://condor.lastivka.dev/sync#abcdefghijklmnopqrstuvwxy&p=")).toBe(true);
     const read = readSyncHash(new URL(link).hash);
     expect(read).toEqual({ code: CODE, prefs: { "cc-finger-draw": "off", "cc-pen-seen": "1" } });
   });

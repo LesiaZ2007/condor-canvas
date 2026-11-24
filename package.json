@@ -8,7 +8,10 @@
     "build": "node scripts/copy-pdf-worker.mjs && next build",
     "start": "next start",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
+    "@opennextjs/cloudflare": "^1.20.18",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -37,6 +41,7 @@
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^29.1.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "wrangler": "^4.167.0"
   }
 }

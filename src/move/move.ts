@@ -1,16 +1,28 @@
 import { normalizeCode } from "@/sync/protocol";
 
 /**
- * Puffin Board (puffin-board.vercel.app) became Condor Canvas (condor-canvas.vercel.app). A browser keeps
- * each address's data apart, so the old address sends everything through sync and opens the new one
- * with a sync link that also carries this device's settings.
+ * Puffin Board (puffin-board.vercel.app) became Condor Canvas, which now lives at condor.lastivka.dev.
+ * A browser keeps each address's data apart, so an older address sends everything through sync and
+ * opens the new one with a sync link that also carries this device's settings.
+ * condor-canvas.vercel.app stays a full copy of the app: it only offers the move, and can be dismissed.
  */
 const DEV = process.env.NODE_ENV !== "production";
 // in development, 127.0.0.1 plays the old address and localhost the new one
-export const NEW_ORIGIN = DEV ? "http://localhost:3123" : "https://condor-canvas.vercel.app";
+export const NEW_ORIGIN = DEV ? "http://localhost:3123" : "https://condor.lastivka.dev";
 const LEGACY_HOSTS = new Set(["puffin-board.vercel.app", ...(DEV ? ["127.0.0.1"] : [])]);
+const OLD_HOSTS = new Set(["condor-canvas.vercel.app"]);
 
-export const isLegacyHost = (host: string) => LEGACY_HOSTS.has(host);
+/** "rename": the Puffin Board address; "address": the earlier Condor Canvas address; null: nothing to offer. */
+export type MoveKind = "rename" | "address" | null;
+export function moveKind(host: string): MoveKind {
+  if (LEGACY_HOSTS.has(host)) return "rename";
+  if (OLD_HOSTS.has(host)) return "address";
+  return null;
+}
+export const isLegacyHost = (host: string) => moveKind(host) === "rename";
+
+/** Remembers that the new-address card was put away on this address. */
+export const MOVE_DISMISSED = "cc-move-dismissed";
 
 /** Settings that belong to the person, not to sync: carried to the new address. */
 export const MOVED_PREFS = ["cc-finger-draw", "cc-pen-seen", "cc-reader-w", "cc-recent-colors", "cc-last-board"];
