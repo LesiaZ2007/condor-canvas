@@ -14,3 +14,8 @@ next-env.d.ts
 
 # copied from pdfjs-dist on install
 public/pdf.worker.min.mjs
+
+# cloudflare (OpenNext build output, wrangler state, local secrets)
+/.open-next/
+/.wrangler/
+.dev.vars*
