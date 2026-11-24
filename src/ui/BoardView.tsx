@@ -6,7 +6,7 @@ import { enrichPending } from "@/items/linkPreview";
 import { linkDeps } from "@/items/linkPreviewDeps";
 import { viewCenter } from "@/canvas/view";
 import { useRouter } from "next/navigation";
-import { boardStore, setActiveTab, useBoardStore } from "@/store/boardStore";
+import { setActiveTab, tabToShow, useBoardStore } from "@/store/boardStore";
 import { ensureTabLoaded, initApp } from "@/persist/bootstrap";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { TopBar } from "./TopBar";
@@ -27,16 +27,22 @@ export function BoardView({ boardId }: { boardId: string }) {
   const board = useBoardStore((s) => s.boards[boardId]);
   const activeTabId = useBoardStore((s) => s.activeTabId);
 
+  const wantedTab = useBoardStore((s) => tabToShow(s, boardId));
+  const snapshotted = useRef<string | null>(null);
+
   useEffect(() => {
-    initApp().then(() => {
-      const b = boardStore.getState().boards[boardId];
-      const cur = boardStore.getState().activeTabId;
-      if (b && (!cur || !b.tabOrder.includes(cur))) setActiveTab(b.tabOrder[0]);
-      setReady(true);
-      // keep how the board looked before this visit's changes
-      if (b) void snapshotOnOpen(boardId);
-    });
+    void initApp().then(() => setReady(true));
   }, [boardId]);
+
+  // Pick the tab to show once the board is here. On a device that just joined sync the board can
+  // arrive after this page opened (opened by its address before the first sync finished), so this
+  // also runs when it turns up, not only on load.
+  useEffect(() => {
+    if (!ready || !board) return;
+    if (wantedTab && wantedTab !== activeTabId) setActiveTab(wantedTab);
+    // keep how the board looked before this visit's changes
+    if (snapshotted.current !== boardId) { snapshotted.current = boardId; void snapshotOnOpen(boardId); }
+  }, [ready, board, boardId, wantedTab, activeTabId]);
 
   // Load the tab, then fill in any links still waiting for their details (also when back online).
   useEffect(() => {

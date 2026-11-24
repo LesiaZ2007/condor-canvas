@@ -169,6 +169,14 @@ export function hydrate(partial: Partial<BoardState>): void {
   boardStore.setState({ ...boardStore.getState(), ...partial }, true);
 }
 
+/** The tab a board's page should show: the current tab if it's on that board, else the board's first tab. */
+export function tabToShow(s: BoardState, boardId: string): string | null {
+  const b = s.boards[boardId];
+  if (!b) return null;
+  if (s.activeTabId && b.tabOrder.includes(s.activeTabId)) return s.activeTabId;
+  return b.tabOrder.find((t) => s.tabs[t]) ?? b.tabOrder[0] ?? null;
+}
+
 export function setActiveTab(id: string | null): void {
   boardStore.setState({ activeTabId: id });
 }
