@@ -12,7 +12,7 @@ import { ExportMenu } from "./ExportMenu";
 import { SearchButton } from "./SearchPanel";
 import { InboxTray } from "./InboxTray";
 
-export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => void }) {
+export function TopBar({ boardId, onBack, demo = false }: { boardId: string; onBack?: () => void; demo?: boolean }) {
   const board = useBoardStore((s) => s.boards[boardId]);
   const tabs = useBoardStore((s) => s.tabs);
   const active = useBoardStore((s) => s.activeTabId);
@@ -84,12 +84,18 @@ export function TopBar({ boardId, onBack }: { boardId: string; onBack?: () => vo
           <IconPlus />
         </button>
       </nav>
-      <SaveNotice />
-      <SyncNotice boardId={boardId} />
+      {demo ? (
+        <span className="cc-savenotice" role="status">Demo · local only</span>
+      ) : (
+        <>
+          <SaveNotice />
+          <SyncNotice boardId={boardId} />
+        </>
+      )}
       <SearchButton boardId={boardId} />
-      <InboxTray boardId={boardId} />
+      {!demo && <InboxTray boardId={boardId} />}
       <AreasMenu />
-      <HistoryMenu boardId={boardId} />
+      {!demo && <HistoryMenu boardId={boardId} />}
       <ExportMenu boardId={boardId} />
       <DisplaySettings boardId={boardId} />
     </header>
