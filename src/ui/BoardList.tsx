@@ -50,6 +50,12 @@ export function BoardList() {
           </button>
         </li>
         <li>
+          <button className="cc-sheet cc-sheet--new cc-sheet--restore" onClick={() => router.push("/demo")}>
+            <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="6 4 16 10 6 16 6 4" /></svg>
+            <span>Try demo board</span>
+          </button>
+        </li>
+        <li>
           <button className="cc-sheet cc-sheet--new cc-sheet--restore" onClick={() => fileRef.current?.click()}>
             <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13V4M6.5 7.5 10 4l3.5 3.5" /><path d="M4 13.5V16h12v-2.5" /></svg>
             <span>Open a backup</span>
