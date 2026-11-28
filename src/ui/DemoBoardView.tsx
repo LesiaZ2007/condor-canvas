@@ -31,6 +31,10 @@ export function DemoBoardView() {
     return () => resetStore();
   }, []);
 
+  useEffect(() => {
+    if (ready && !board) resetStore(buildDemoBoardState());
+  }, [ready, board]);
+
   if (!ready || !board) return <div className="cc-loading" />;
 
   return (
