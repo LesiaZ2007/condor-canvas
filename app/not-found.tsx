@@ -34,7 +34,7 @@ export default function NotFound() {
           justifyItems: "center",
         }}
       >
-        <CondorMark size={36} />
+        <span style={{ color: "var(--cc-accent)" }}><CondorMark size={40} /></span>
         <span
           style={{
             fontFamily: "var(--cc-ui)",

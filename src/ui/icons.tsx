@@ -22,14 +22,12 @@ export const IconShape = () => <Icon><rect x="3.5" y="5" width="8.5" height="8.5
 export const IconArrow = () => <Icon><path d="M4 15.5C7 9.5 10 7 15.5 5" /><path d="M11 4.4l4.5.6-1.6 4.2" /></Icon>;
 export const IconImage = () => <Icon><rect x="3" y="4.5" width="14" height="11" rx="1.2" /><path d="m4.5 14 4-4 3 3 2-2 2.5 2.5" /><circle cx="13" cy="8" r="1.2" /></Icon>;
 
-/** The condor mark, in line art: shoulders topped by a scalloped ruff, round head, hooked beak. Drawn in the text colour. */
+/** Soaring Andean condor mark with fingered primary wingspan and collar gap. Drawn in the text colour. */
 export function CondorMark({ size = 22 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 31C4 26 5.2 23 7 21.5a2.4 2.4 0 0 1 4.4-2.2a2.4 2.4 0 0 1 4.6-.6a2.4 2.4 0 0 1 4.6.6a2.4 2.4 0 0 1 4.4 2.2C26.8 23 28 26 28 31" />
-      <circle cx="14" cy="11" r="5" />
-      <path d="M18.6 9c3.5-.6 5.9 1.2 5.9 4 0 1-.4 1.9-1.2 2.5 0-1.3-.9-2-2.1-2.1l-2.6-.2" />
-      <circle cx="15.6" cy="10.2" r="1.1" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" fill="currentColor">
+      <path d="M16.1 4.6c1.5 0 2.6.8 3 1.9h2.2c.9 0 1.4.6 1.2 1.4-.4-.4-1-.6-1.7-.6h-1.8c-.2 1.3-1.2 2.2-2.7 2.2-1.4 0-2.5-.9-2.5-2.3 0-1.6 1-2.6 2.3-2.6Z" />
+      <path d="M1.4 9.1C7.1 7.6 11.6 9 14.1 11.8c.5.6 1.2.9 1.9.9s1.4-.3 1.9-.9C20.4 9 24.9 7.6 30.6 9.1l-3.5 1.5 2.7 1.3-3.8.8 2 1.3-4 .4 1.3 1.3c-3.7 0-6.2.8-7.6 2.8l2.6 5.1a8.8 8.8 0 0 1-4.3 1.2 8.8 8.8 0 0 1-4.3-1.2l2.6-5.1c-1.4-2-3.9-2.8-7.6-2.8l1.3-1.3-4-.4 2-1.3-3.8-.8 2.7-1.3-3.5-1.5Z" />
     </svg>
   );
 }
