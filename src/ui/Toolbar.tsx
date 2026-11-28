@@ -277,6 +277,7 @@ export function Toolbar({ onImage }: { onImage?: () => void }) {
             title={`${t.label} (${t.key.toUpperCase()})${PANEL_TOOLS.includes(t.tool) ? ". Tap again for options" : ""}`}
             aria-pressed={tool === t.tool} onClick={() => pick(t.tool)}>
             {t.icon}
+            <kbd className="cc-tool__key" aria-hidden="true">{t.key.toUpperCase()}</kbd>
             {dot(t.tool) && <i className="cc-tool__dot" style={{ background: paint(dot(t.tool)) }} />}
           </button>
         ))}

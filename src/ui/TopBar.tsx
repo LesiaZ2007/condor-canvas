@@ -84,20 +84,24 @@ export function TopBar({ boardId, onBack, demo = false }: { boardId: string; onB
           <IconPlus />
         </button>
       </nav>
-      {demo ? (
-        <span className="cc-savenotice" role="status">Demo · local only</span>
-      ) : (
-        <>
-          <SaveNotice />
-          <SyncNotice boardId={boardId} />
-        </>
-      )}
-      <SearchButton boardId={boardId} />
-      {!demo && <InboxTray boardId={boardId} />}
-      <AreasMenu />
-      {!demo && <HistoryMenu boardId={boardId} />}
-      <ExportMenu boardId={boardId} />
-      <DisplaySettings boardId={boardId} />
+      <div className="cc-topbar__right">
+        {demo ? (
+          <span className="cc-savenotice cc-savenotice--demo" role="status">Demo · local only</span>
+        ) : (
+          <>
+            <SaveNotice />
+            <SyncNotice boardId={boardId} />
+          </>
+        )}
+        <div className="cc-toptools">
+          <SearchButton boardId={boardId} />
+          {!demo && <InboxTray boardId={boardId} />}
+          <AreasMenu />
+          {!demo && <HistoryMenu boardId={boardId} />}
+          <ExportMenu boardId={boardId} />
+          <DisplaySettings boardId={boardId} />
+        </div>
+      </div>
     </header>
   );
 }
