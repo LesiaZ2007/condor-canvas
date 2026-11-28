@@ -14,7 +14,29 @@ const print = Patrick_Hand({ subsets: ["latin"], weight: ["400"], variable: "--f
 const typewriter = Special_Elite({ subsets: ["latin"], weight: ["400"], variable: "--font-typewriter" });
 const hand = Caveat({ subsets: ["latin"], weight: ["500"], variable: "--font-hand" });
 
-export const metadata = { title: "Condor Canvas", icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" }, appleWebApp: { capable: true, title: "Condor Canvas" } };
+const CONDOR_TITLE = "Condor Canvas";
+const CONDOR_DESC = "Boards for links, pictures, videos, notes and drawings.";
+
+export const metadata = {
+  metadataBase: new URL("https://condor.lastivka.dev"),
+  title: CONDOR_TITLE,
+  description: CONDOR_DESC,
+  openGraph: {
+    type: "website",
+    siteName: CONDOR_TITLE,
+    title: CONDOR_TITLE,
+    description: CONDOR_DESC,
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Condor Canvas studio board preview" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: CONDOR_TITLE,
+    description: CONDOR_DESC,
+    images: ["/opengraph-image.png"],
+  },
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Condor Canvas" },
+};
 export const viewport = { themeColor: "#ebe6df", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
