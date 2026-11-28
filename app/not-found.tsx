@@ -92,6 +92,13 @@ export default function NotFound() {
             Try demo board
           </a>
         </div>
+        <a
+          href="https://lastivka.dev/guide/condor/"
+          rel="noopener"
+          style={{ fontSize: 13, color: "var(--cc-muted)", textDecoration: "none" }}
+        >
+          Back to Lastivka field guide ↗
+        </a>
       </div>
     </main>
   );

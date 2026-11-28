@@ -35,6 +35,13 @@ export function BoardList() {
       <header className="cc-home__head">
         <CondorMark size={28} />
         <h1>Condor Canvas</h1>
+        <a
+          href="https://lastivka.dev/guide/condor/"
+          rel="noopener"
+          style={{ fontSize: 13, color: "var(--cc-muted)", textDecoration: "none", marginLeft: 4 }}
+        >
+          Field guide ↗
+        </a>
         <SyncButton />
       </header>
       <MoveCard />
