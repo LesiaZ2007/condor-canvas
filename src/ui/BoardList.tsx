@@ -5,7 +5,7 @@ import { SyncButton } from "./SyncPanel";
 import { MoveCard } from "./MoveCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBoard, useBoardStore } from "@/store/boardStore";
+import { createBoard, deleteBoard, useBoardStore } from "@/store/boardStore";
 import { initApp } from "@/persist/bootstrap";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { themes } from "@/theme/themes";
@@ -73,6 +73,7 @@ export function BoardList() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const boards = useBoardStore((s) => s.boards);
   const tabs = useBoardStore((s) => s.tabs);
   const items = useBoardStore((s) => s.items);
@@ -190,10 +191,9 @@ export function BoardList() {
             ) : (
               <ul className="cc-sheets">
                 {filtered.map((b) => (
-                  <li key={b.id}>
+                  <li key={b.id} className="cc-sheetwrap" style={{ rotate: `${tiltFor(b.id, 1.1)}deg` }}>
                     <button
                       className={`cc-sheet ${b.tabOrder.length > 1 ? "cc-sheet--stack" : ""}`}
-                      style={{ rotate: `${tiltFor(b.id, 1.1)}deg` }}
                       onClick={() => router.push(`/b/${b.id}`)}
                     >
                       <SheetPreview
@@ -209,6 +209,41 @@ export function BoardList() {
                         </span>
                       </div>
                     </button>
+                    {confirmId === b.id ? (
+                      <div className="cc-sheet__confirm" role="alertdialog" aria-label={`Delete ${b.name}?`}>
+                        <span>Delete board?</span>
+                        <div>
+                          <button
+                            type="button"
+                            className="cc-sheet__confirm-go"
+                            onClick={() => {
+                              deleteBoard(b.id);
+                              setConfirmId(null);
+                            }}
+                          >
+                            Delete
+                          </button>
+                          <button type="button" onClick={() => setConfirmId(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cc-sheet__del"
+                        aria-label={`Delete board ${b.name}`}
+                        title={`Delete ${b.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmId(b.id);
+                        }}
+                      >
+                        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                          <path d="M4 4l8 8M12 4 4 12" />
+                        </svg>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -232,6 +232,24 @@ export function deleteTab(id: string): boolean {
   return true;
 }
 
+/** Delete a board, all of its tabs, and every loaded item on them (persists + syncs via del ops). */
+export function deleteBoard(id: string): boolean {
+  const s = boardStore.getState();
+  const board = s.boards[id];
+  if (!board) return false;
+  const tabIds = new Set([
+    ...board.tabOrder,
+    ...Object.values(s.tabs).filter((t) => t.boardId === id).map((t) => t.id),
+  ]);
+  const itemOps: Op[] = Object.values(s.items)
+    .filter((i) => tabIds.has(i.tabId))
+    .map((i) => ({ t: "del", id: i.id }));
+  const tabOps: Op[] = [...tabIds].map((tid) => ({ t: "delTab", id: tid }));
+  apply([...itemOps, ...tabOps, { t: "delBoard", id }], { undoable: false });
+  if (s.activeTabId && tabIds.has(s.activeTabId)) setActiveTab(null);
+  return true;
+}
+
 export function itemsForTab(tabId: string, s: BoardState = boardStore.getState()): Item[] {
   return Object.values(s.items).filter((i) => i.tabId === tabId).sort((a, b) => a.z - b.z);
 }
