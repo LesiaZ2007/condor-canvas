@@ -22,7 +22,7 @@ button { font: inherit; color: inherit; }
 .cc-home__brand { display: flex; align-items: center; gap: 14px; }
 .cc-home__mark {
   display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px;
-  background: var(--cc-card); border: 1px solid var(--cc-line); box-shadow: var(--cc-shadow); flex: none;
+  background: var(--cc-accent); color: #f5f2ed; border: 1px solid var(--cc-accent); box-shadow: var(--cc-shadow); flex: none;
 }
 .cc-home__brand h1 { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -0.015em; }
 .cc-home__tagline { margin: 3px 0 0; font-size: 13.5px; color: var(--cc-muted); line-height: 1.4; }
