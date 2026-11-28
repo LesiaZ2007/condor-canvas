@@ -22,12 +22,13 @@ export const IconShape = () => <Icon><rect x="3.5" y="5" width="8.5" height="8.5
 export const IconArrow = () => <Icon><path d="M4 15.5C7 9.5 10 7 15.5 5" /><path d="M11 4.4l4.5.6-1.6 4.2" /></Icon>;
 export const IconImage = () => <Icon><rect x="3" y="4.5" width="14" height="11" rx="1.2" /><path d="m4.5 14 4-4 3 3 2-2 2.5 2.5" /><circle cx="13" cy="8" r="1.2" /></Icon>;
 
-/** Soaring Andean condor mark with fingered primary wingspan and collar gap. Drawn in the text colour. */
-export function CondorMark({ size = 22 }: { size?: number }) {
+/** Line-art soaring Andean condor mark matching the Lastivka field guide style. Drawn in the text colour. */
+export function CondorMark({ size = 28 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" fill="currentColor">
-      <path d="M16.1 4.6c1.5 0 2.6.8 3 1.9h2.2c.9 0 1.4.6 1.2 1.4-.4-.4-1-.6-1.7-.6h-1.8c-.2 1.3-1.2 2.2-2.7 2.2-1.4 0-2.5-.9-2.5-2.3 0-1.6 1-2.6 2.3-2.6Z" />
-      <path d="M1.4 9.1C7.1 7.6 11.6 9 14.1 11.8c.5.6 1.2.9 1.9.9s1.4-.3 1.9-.9C20.4 9 24.9 7.6 30.6 9.1l-3.5 1.5 2.7 1.3-3.8.8 2 1.3-4 .4 1.3 1.3c-3.7 0-6.2.8-7.6 2.8l2.6 5.1a8.8 8.8 0 0 1-4.3 1.2 8.8 8.8 0 0 1-4.3-1.2l2.6-5.1c-1.4-2-3.9-2.8-7.6-2.8l1.3-1.3-4-.4 2-1.3-3.8-.8 2.7-1.3-3.5-1.5Z" />
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M29.4 31.8C25.2 30.8 19 30.6 13.6 31.4c-1.8.3-3-.1-3.8-.8l3-1.4c-2.6-.3-5.2-.9-7-1.8l4.1-1.6c-2.6-.7-4.5-1.5-5.6-2.4 5.2-2.7 11.4-4 17.6-3.7 3.6.2 6 1.2 7.2 1.8.3-2.6 1.2-5 2.9-6.2 1.7 1.2 2.6 3.6 2.9 6.2 1.2-.6 3.6-1.6 7.2-1.8 6.2-.3 12.4 1 17.6 3.7-1.1.9-3 1.7-5.6 2.4l4.1 1.6c-1.8.9-4.4 1.5-7 1.8l3 1.4c-.8.7-2 1.1-3.8.8-5.4-.8-11.6-.6-15.8.4" />
+      <path d="M29.4 31.8c-.9 4.5-2.6 10.6-4.1 14.5 2.2 1.2 4.5 1.8 6.7 1.8s4.5-.6 6.7-1.8c-1.5-3.9-3.2-10-4.1-14.5" />
+      <path d="M28.2 42.4c1.3-.4 2.8-1.1 3.8-2 1 .9 2.5 1.6 3.8 2" />
     </svg>
   );
 }
