@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  apply, undo, redo, canUndo, canRedo, createBoard, addTab, deleteTab, itemsForTab,
+  apply, undo, redo, canUndo, canRedo, createBoard, deleteBoard, addTab, deleteTab, itemsForTab, setActiveTab,
   subscribeOps, resetStore, boardStore, type Op,
 } from "@/store/boardStore";
 import type { StickyItem } from "@/model/types";
@@ -55,6 +55,26 @@ describe("boardStore", () => {
     expect(boardStore.getState().tabs[t2.id]).toBeDefined();
     expect(boardStore.getState().items.s1).toBeDefined();
     expect(boardStore.getState().boards[b.id].tabOrder).toContain(t2.id);
+  });
+
+  it("deleteBoard removes the board, all tabs and items, and clears activeTabId", () => {
+    const b = createBoard("Doomed");
+    const t2 = addTab(b.id, "Second");
+    apply([{ t: "put", item: sticky("s1", b.tabOrder[0]) }, { t: "put", item: sticky("s2", t2.id) }]);
+    setActiveTab(t2.id);
+    const seen: Op[] = [];
+    const off = subscribeOps((ops) => seen.push(...ops));
+    expect(deleteBoard(b.id)).toBe(true);
+    off();
+    expect(boardStore.getState().boards[b.id]).toBeUndefined();
+    expect(boardStore.getState().tabs[b.tabOrder[0]]).toBeUndefined();
+    expect(boardStore.getState().tabs[t2.id]).toBeUndefined();
+    expect(boardStore.getState().items.s1).toBeUndefined();
+    expect(boardStore.getState().items.s2).toBeUndefined();
+    expect(boardStore.getState().activeTabId).toBeNull();
+    expect(seen.map((o) => o.t)).toContain("delBoard");
+    expect(seen.map((o) => o.t)).toContain("delTab");
+    expect(deleteBoard("missing")).toBe(false);
   });
 
   it("refuses to delete the only tab", () => {
